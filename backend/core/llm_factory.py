@@ -48,8 +48,8 @@ def build_bedrock_llm():
     if not model.startswith("bedrock/"):
         model = f"bedrock/{model}"
     logger.info("Using Bedrock LLM: %s (region=%s)", model, os.environ.get("AWS_REGION"))
+    # NOTE: Claude Sonnet 5 on Bedrock rejects the `temperature` param, so omit it.
     return LLM(
         model=model,
-        temperature=0.6,
         max_tokens=2048,
     )

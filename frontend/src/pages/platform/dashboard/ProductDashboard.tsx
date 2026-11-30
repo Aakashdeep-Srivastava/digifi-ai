@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
+  Bell, ChevronDown, Compass, Send, ChevronUp,
+} from 'lucide-react';
+import { IndiaMap } from './IndiaMap';
+
+export const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
+const RAIL_ICONS = [Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings];
+
+export type AgentItem = { name: string; desc: string; status: 'RUNNING' | 'IDLE'; icon: React.ComponentType<any>; progress: number };
+export type KPI = { label: string; value: string; delta?: string; up?: boolean; icon: React.ComponentType<any> };
+export type LogItem = { time: string; text: string; color: string };
+
+export type DashboardConfig = {
+  product: 'Freight' | 'Twin';
+  subtitle: string;
+  contextLabel: string;
+  scenarioLabel: string;
+  rightTabs: string[];
+  rightTitle: string;
+  agents: AgentItem[];
+  cotTabs: string[];
+  cotText: string;
+  askPlaceholder: string;
+  kpis: KPI[];
+  mapVariant: 'freight' | 'twin';
+  corridorLabel: string;
+  leftPanel: React.ReactNode;
+  bottomCharts: React.ReactNode;
+};
+
+const Pill: React.FC<{ children: React.ReactNode; active?: boolean; onClick?: () => void }> = ({ children, active, onClick }) => (
+  <button onClick={onClick} className="px-3 py-1 rounded-lg text-sm font-semibold transition-colors"
+    style={active ? { background: 'linear-gradient(110deg,#642DF5,#315CEB)', color: '#fff' } : { color: '#64748B' }}>
+    {children}
+  </button>
+);
+
+const Dropdown: React.FC<{ label: string }> = ({ label }) => (
+  <button className="flex items-center gap-2 px-3.5 h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-sm font-semibold">
+    {label} <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
+  </button>
+);
+
+const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<'2D' | '3D'>('2D');
+  return (
+    <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-50">
+      <div className="flex items-center gap-4 min-w-0">
+        <button onClick={() => navigate('/platform')} className="flex items-center gap-2.5 shrink-0">
+          <img src="/digifi_icon.png" alt="digiFi" className="w-8 h-8 object-contain" />
+          <span className="text-[1.1rem] font-extrabold tracking-tight text-[#172033]">digiFi AI</span>
+        </button>
+        <div className="flex items-center gap-1 pl-2">
+          <span className="px-3.5 py-1.5 rounded-full text-sm font-bold text-white" style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB)' }}>{cfg.product}</span>
+          <span className="text-[#64748B] text-sm font-semibold px-1 hidden md:inline">{cfg.subtitle}</span>
+        </div>
+        <div className="hidden lg:block"><Dropdown label={cfg.contextLabel} /></div>
+      </div>
+
+      <div className="hidden xl:flex items-center gap-3">
+        <Dropdown label={cfg.scenarioLabel} />
+        <button className="px-4 h-9 rounded-xl text-sm font-semibold" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F5F9]">
+          <Pill active={mode === '2D'} onClick={() => setMode('2D')}>◱ 2D</Pill>
+          <Pill active={mode === '3D'} onClick={() => setMode('3D')}>◈ 3D</Pill>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <span className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold" style={{ background: '#DCFCE7', color: '#16A36A' }}>
+          <span className="w-2 h-2 rounded-full" style={{ background: '#16A36A' }} /> System Running
+        </span>
+        <button className="relative text-[#64748B]"><Bell className="w-[22px] h-[22px]" strokeWidth={1.8} /><span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style={{ background: '#5B3DF5' }} /></button>
+        <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND }}>AX</div>
+      </div>
+    </header>
+  );
+};
+
+const IconRail: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <nav className="hidden md:flex flex-col items-center gap-1 w-16 shrink-0 bg-white border-r border-[#E2E8F0] py-4">
+      {RAIL_ICONS.map((I, i) => (
+        <button key={i} onClick={() => i === 0 && navigate('/platform')}
+          className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors"
+          style={i === 0 ? { background: '#EDE9FE', color: '#5B3DF5' } : { color: '#94A3B8' }}
+          onMouseOver={(e) => { if (i !== 0) e.currentTarget.style.color = '#5B3DF5'; }}
+          onMouseOut={(e) => { if (i !== 0) e.currentTarget.style.color = '#94A3B8'; }}>
+          <I className="w-[20px] h-[20px]" strokeWidth={1.8} />
+        </button>
+      ))}
+    </nav>
+  );
+};
+
+const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
+  <div className="p-4 rounded-2xl border border-[#E2E8F0] mb-3">
+    <div className="flex items-start gap-3">
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><a.icon className="w-5 h-5" /></div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-bold text-[#172033] text-[0.95rem] truncate">{a.name}</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+            style={a.status === 'RUNNING' ? { background: '#DCFCE7', color: '#16A36A' } : { background: '#F1F5F9', color: '#94A3B8' }}>{a.status}</span>
+        </div>
+        <div className="text-[#64748B] text-xs mt-0.5 leading-snug">{a.desc}</div>
+        <div className="mt-2.5 h-1.5 rounded-full bg-[#EEF1F6] overflow-hidden">
+          <div className="h-full rounded-full" style={{ width: `${a.progress}%`, background: a.status === 'RUNNING' ? BRAND : '#CBD5E1' }} />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const AgentPanel: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+  const [tab, setTab] = useState(cfg.rightTabs[0]);
+  const [cot, setCot] = useState(cfg.cotTabs[0]);
+  const [open, setOpen] = useState(true);
+  return (
+    <aside className="w-[360px] shrink-0 border-l border-[#E2E8F0] bg-white flex flex-col min-h-0">
+      <div className="flex items-center gap-1 px-3 pt-3 pb-2 border-b border-[#E2E8F0]">
+        {cfg.rightTabs.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className="px-3 py-1.5 rounded-lg text-sm font-semibold"
+            style={t === tab ? { background: '#EDE9FE', color: '#4325C7' } : { color: '#64748B' }}>{t}</button>
+        ))}
+      </div>
+      <div className="p-4 overflow-y-auto flex-1">
+        <div className="font-bold text-[#172033] mb-3 flex items-center gap-2"><Compass className="w-4 h-4 text-[#5B3DF5]" /> {cfg.rightTitle}</div>
+        {cfg.agents.map((a) => <AgentCard key={a.name} a={a} />)}
+
+        <div className="mt-2 rounded-2xl border border-[#E2E8F0]">
+          <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between px-4 py-3">
+            <span className="font-bold text-[#172033] flex items-center gap-2"><span className="text-[#5B3DF5]">◆</span> Chain-of-Thought <span className="text-[#94A3B8] font-medium text-xs">(Auditable)</span></span>
+            {open ? <ChevronUp className="w-4 h-4 text-[#94A3B8]" /> : <ChevronDown className="w-4 h-4 text-[#94A3B8]" />}
+          </button>
+          {open && (
+            <div className="px-4 pb-4">
+              <div className="flex items-center gap-1 mb-3">
+                {cfg.cotTabs.map((t) => (
+                  <button key={t} onClick={() => setCot(t)} className="px-2.5 py-1 rounded-lg text-xs font-semibold"
+                    style={t === cot ? { background: '#EDE9FE', color: '#4325C7' } : { color: '#64748B' }}>{t}</button>
+                ))}
+              </div>
+              <div className="flex gap-2 text-[0.92rem] text-[#334155] leading-relaxed">
+                <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#5B3DF5' }} />
+                <p>{cfg.cotText}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="p-3 border-t border-[#E2E8F0]">
+        <div className="flex items-center gap-2 px-3 h-11 rounded-xl border border-[#E2E8F0]">
+          <input placeholder={cfg.askPlaceholder} className="flex-1 bg-transparent outline-none text-sm text-[#172033] placeholder:text-[#94A3B8]" />
+          <button className="text-white w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: BRAND }}><Send className="w-4 h-4" /></button>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+export const KpiTile: React.FC<{ k: KPI }> = ({ k }) => (
+  <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white">
+    <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><k.icon className="w-5 h-5" /></div>
+    <div className="text-[#64748B] text-xs font-medium mb-1">{k.label}</div>
+    <div className="text-[#172033] text-xl font-extrabold">{k.value}</div>
+    {k.delta && <div className="text-xs font-bold mt-1" style={{ color: k.up ? '#16A36A' : '#DC4545' }}>{k.delta}</div>}
+  </div>
+);
+
+export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+  return (
+    <div className="h-screen flex flex-col" style={{ background: '#F8FAFC' }}>
+      <TopBar cfg={cfg} />
+      <div className="flex flex-1 min-h-0">
+        <IconRail />
+        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
+          <div className="flex gap-5 p-5 min-h-[560px]">
+            <div className="w-[340px] shrink-0">{cfg.leftPanel}</div>
+            <div className="flex-1 min-w-0"><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} /></div>
+          </div>
+          <div className="px-5 pb-6 grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+              <div className="font-bold text-[#172033] mb-4">{cfg.product === 'Twin' ? 'Key Operational KPIs' : 'Key Model Results (2030)'}</div>
+              <div className="grid grid-cols-2 gap-3">{cfg.kpis.map((k) => <KpiTile key={k.label} k={k} />)}</div>
+            </div>
+            {cfg.bottomCharts}
+          </div>
+        </div>
+        <AgentPanel cfg={cfg} />
+      </div>
+    </div>
+  );
+};
+
+export default ProductDashboard;

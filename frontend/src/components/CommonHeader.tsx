@@ -102,7 +102,7 @@ export const CommonHeader: React.FC = () => {
 
                 {!isDemoPage && (
                     <button
-                        onClick={() => navigate('/port')}
+                        onClick={() => navigate('/platform')}
                         style={{
                             padding: '9px 22px',
                             background: 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)',

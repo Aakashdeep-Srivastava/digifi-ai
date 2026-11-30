@@ -213,14 +213,13 @@ export const PaymentPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTier, setSelectedTier] = useState('Pro');
 
-  const handleTierSelect = (tier: string) => {
-    setSelectedTier(tier);
-    setIsModalOpen(true);
+  const handleTierSelect = (_tier?: string) => {
+    navigate('/platform');
   };
 
   const handleProceedToDemo = () => {
     setIsModalOpen(false);
-    navigate('/port');
+    navigate('/platform');
   };
 
   const handleSignIn = (e?: React.MouseEvent) => {
@@ -231,7 +230,7 @@ export const PaymentPage: React.FC = () => {
     
     setIsModalOpen(false);
     // Open experience — no sign-in gate.
-    setTimeout(() => navigate('/port'), 0);
+    setTimeout(() => navigate('/platform'), 0);
   };
 
   const features = [
@@ -341,44 +340,44 @@ export const PaymentPage: React.FC = () => {
         >
           <div className="hero-badge">
             <Brain className="w-4 h-4" />
-            <span>Powered by Google Gemini 2.0</span>
+            <span>Agentic Freight Intelligence · AWS Bedrock</span>
           </div>
 
           <h1 className="hero-title">
-            <span className="hero-title-gradient">digiFi Shield</span>
+            <span className="hero-title-gradient">digiFi AI</span>
             <br />
-            Securing Global Lifelines
+            Intelligence for India's export freight
           </h1>
 
           <p className="hero-subtitle">
-            Enterprise-grade AI that protects Fortune 500 supply chains from geopolitical crises,
-            using <span className="hero-highlight">satellite imagery analysis</span> and <span className="hero-highlight">real-time reasoning</span> — 
-            making decisions in 3 minutes, not 3 days.
+            One platform, two studios — an <span className="hero-highlight">operational port digital twin</span> and a
+            {' '}<span className="hero-highlight">strategic freight model</span> — simulating India's multimodal export
+            network across road, rail and the Dedicated Freight Corridor.
           </p>
 
           <div className="hero-cta-group">
-            <button className="hero-cta-primary" onClick={() => handleTierSelect('Enterprise')}>
+            <button className="hero-cta-primary" onClick={() => navigate('/platform')}>
               <Zap className="w-5 h-5" />
-              Start Free Trial
+              Launch App
             </button>
-            <button className="hero-cta-secondary" onClick={() => navigate('/port')}>
+            <button className="hero-cta-secondary" onClick={() => navigate('/twin')}>
               <Play className="w-5 h-5" />
-              Watch Demo
+              Explore DigiTwin
             </button>
           </div>
 
           <div className="hero-trust-badges">
             <div className="trust-badge">
               <Globe className="w-4 h-4" />
-              <span>50+ Global Routes</span>
+              <span>JNPA → Dadri / NCR corridor</span>
             </div>
             <div className="trust-badge">
               <Clock className="w-4 h-4" />
-              <span>99.9% Uptime</span>
+              <span>Horizons to 2047</span>
             </div>
             <div className="trust-badge">
               <Shield className="w-4 h-4" />
-              <span>Enterprise Security</span>
+              <span>Human-in-the-loop</span>
             </div>
           </div>
         </motion.div>
@@ -501,32 +500,6 @@ export const PaymentPage: React.FC = () => {
         </motion.div>
       </section>
 
-      {/* Pricing Section */}
-      <section className="pricing-section">
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
-          <h2 className="section-title">Simple, Transparent Pricing</h2>
-          <p className="section-subtitle">
-            Start free, scale as you grow. No hidden fees.
-          </p>
-        </motion.div>
-
-        <div className="pricing-grid">
-          {pricingTiers.map((tier, index) => (
-            <PricingTier
-              key={index}
-              {...tier}
-              onSelect={() => handleTierSelect(tier.name)}
-              delay={index * 0.1}
-            />
-          ))}
-        </div>
-      </section>
-
       {/* CTA Section */}
       <section className="cta-section">
         <motion.div
@@ -535,44 +508,62 @@ export const PaymentPage: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <h2 className="cta-title">Securing the Lifelines of Global Economy</h2>
+          <h2 className="cta-title">Agentic intelligence for India's export freight</h2>
           <p className="cta-subtitle">
-            When digiFi helps Maersk reroute during a Red Sea crisis, it means Kenya's grain won't run out, 
-            Europe's gas supply stays secure, and critical medical equipment reaches hospitals on time.
+            One platform, two studios — an operational port digital twin and a strategic freight model —
+            over a shared agent runtime and India's multimodal network.
           </p>
           <div className="cta-buttons">
-            <button className="cta-btn-primary" onClick={() => handleTierSelect('Enterprise')}>
+            <button className="cta-btn-primary" onClick={() => navigate('/platform')}>
               <Zap className="w-5 h-5" />
-              Start Free Trial
+              Launch App
             </button>
-            <button className="cta-btn-secondary" onClick={() => navigate('/port')}>
+            <button className="cta-btn-secondary" onClick={() => navigate('/freight')}>
               <Play className="w-5 h-5" />
-              Try Live Demo
+              Explore Freight Studio
             </button>
           </div>
         </motion.div>
       </section>
 
       {/* Footer */}
-      <footer className="payment-footer">
-        <div className="footer-content">
-          <div className="footer-brand">
-            <Shield className="w-6 h-6 text-[#2563EB]" />
-            <span>digiFi</span>
+      <footer style={{ background: '#0B1220', color: '#CBD5E1', position: 'relative', zIndex: 1 }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 40px 28px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 40, paddingBottom: 40, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ minWidth: 220 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                <img src="/digifi_icon.png" alt="digiFi" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>digiFi AI</span>
+              </div>
+              <p style={{ fontSize: 14, lineHeight: 1.7, color: '#94A3B8', maxWidth: 300 }}>
+                Agentic multimodal freight intelligence for India's export corridors — digital twin + freight modelling over one agent runtime.
+              </p>
+            </div>
+            {[
+              { h: 'Product', links: [['DigiTwin', '/twin'], ['Digifi Freight', '/freight'], ['Platform', '/platform'], ['Agents', '/agents']] },
+              { h: 'Studios', links: [['Twin Scenario Studio', '/twin/scenario'], ['Freight Scenario Studio', '/freight/scenario'], ['Data & Knowledge', '/data']] },
+              { h: 'Company', links: [['Xphora AI Technology', '#'], ['Contact', 'mailto:aakashdeep@xphoraai.com'], ['GitHub', 'https://github.com/Aakashdeep-Srivastava/digiFi']] },
+            ].map((col) => (
+              <div key={col.h}>
+                <div style={{ color: '#fff', fontWeight: 700, fontSize: 14, marginBottom: 14, letterSpacing: '0.02em' }}>{col.h}</div>
+                {col.links.map(([label, href]) => (
+                  <a key={label} href={href}
+                    onClick={(e) => { if (href.startsWith('/')) { e.preventDefault(); navigate(href); } }}
+                    style={{ display: 'block', color: '#94A3B8', fontSize: 14, padding: '6px 0', textDecoration: 'none', cursor: 'pointer' }}
+                    onMouseOver={(e) => (e.currentTarget.style.color = '#fff')}
+                    onMouseOut={(e) => (e.currentTarget.style.color = '#94A3B8')}>
+                    {label}
+                  </a>
+                ))}
+              </div>
+            ))}
           </div>
-          <p className="footer-tagline">Trading with Confidence</p>
-          <p className="footer-copyright">© 2026 digiFi · Xphora AI Technology Pvt Ltd</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', paddingTop: 24 }}>
+            <span style={{ fontSize: 13, color: '#64748B' }}>© 2026 digiFi · Xphora AI Technology Pvt Ltd. All rights reserved.</span>
+            <span style={{ fontSize: 13, color: '#64748B' }}>Made in India 🇮🇳 · Built for export freight</span>
+          </div>
         </div>
       </footer>
-
-      {/* Payment Modal */}
-      <PaymentModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        selectedTier={selectedTier}
-        onProceedToDemo={handleProceedToDemo}
-        onSignIn={handleSignIn}
-      />
     </div>
   );
 };

@@ -1,0 +1,141 @@
+import React, { useState } from 'react';
+import { ComposableMap, Geographies, Geography, Marker, Line, ZoomableGroup } from 'react-simple-maps';
+import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers } from 'lucide-react';
+
+const GEO = '/geo-countries.json';
+
+type Kind = 'port' | 'icd' | 'city' | 'rail' | 'truck';
+type Node = { id: string; label: string; coords: [number, number]; kind: Kind };
+
+// [lon, lat] — real geographic positions on India's western export corridor
+const NODES: Node[] = [
+  { id: 'jnpa', label: 'JNPA (Mumbai)', coords: [72.95, 18.95], kind: 'port' },
+  { id: 'surat', label: 'Surat', coords: [72.83, 21.17], kind: 'city' },
+  { id: 'vadodara', label: 'Vadodara', coords: [73.18, 22.30], kind: 'truck' },
+  { id: 'ahmedabad', label: 'Ahmedabad', coords: [72.57, 23.03], kind: 'city' },
+  { id: 'indore', label: 'Indore', coords: [75.86, 22.72], kind: 'city' },
+  { id: 'bhopal', label: 'Bhopal', coords: [77.41, 23.26], kind: 'city' },
+  { id: 'jaipur', label: 'Jaipur', coords: [75.79, 26.91], kind: 'rail' },
+  { id: 'delhi', label: 'Delhi — Dadri (NCR)', coords: [77.32, 28.55], kind: 'icd' },
+  { id: 'nagpur', label: 'Nagpur', coords: [79.09, 21.15], kind: 'city' },
+  { id: 'kolkata', label: 'Kolkata', coords: [88.36, 22.57], kind: 'city' },
+];
+const byId = (id: string) => NODES.find((n) => n.id === id)!;
+
+// Western Dedicated Freight Corridor: JNPA -> Vadodara -> Ahmedabad -> Jaipur -> Dadri
+const CORRIDOR = ['jnpa', 'vadodara', 'ahmedabad', 'jaipur', 'delhi'];
+const HIGHWAY = ['jnpa', 'surat', 'indore', 'bhopal', 'nagpur'];
+const RAIL_SPUR = ['ahmedabad', 'jaipur'];
+
+const ICONS: Record<Kind, React.ComponentType<any> | null> = {
+  port: Anchor, icd: Building2, rail: TrainFront, truck: Truck, city: null,
+};
+
+const Legend: React.FC<{ variant: 'freight' | 'twin' }> = ({ variant }) => (
+  <div className="absolute bottom-5 right-5 bg-white/95 backdrop-blur-sm border border-[#E2E8F0] rounded-2xl p-4 text-xs w-56 z-10">
+    <div className="font-bold text-[#172033] mb-2.5">Legend</div>
+    {[
+      { c: '#5B3DF5', l: 'Port', icon: <Anchor className="w-3.5 h-3.5" /> },
+      { c: '#5B3DF5', l: 'Logistics Park / ICD', icon: <Building2 className="w-3.5 h-3.5" /> },
+      { c: '#06B6D4', l: variant === 'twin' ? 'Rail Corridor (DFC)' : 'Dedicated Freight Corridor', line: true },
+      { c: '#7C3AED', l: variant === 'twin' ? 'Road Corridor' : 'Rail Network', line: true },
+      { c: '#E99A20', l: variant === 'twin' ? 'Moderate Delay' : 'National Highway', line: true },
+      { c: '#EC4899', l: variant === 'twin' ? 'High Congestion' : 'Freight Flow (MT)', line: true },
+    ].map((r, i) => (
+      <div key={i} className="flex items-center gap-2.5 py-[3px] text-[#64748B]">
+        {r.line ? <span className="w-5 h-[3px] rounded-full" style={{ background: r.c }} /> : <span style={{ color: r.c }}>{r.icon}</span>}
+        <span>{r.l}</span>
+      </div>
+    ))}
+  </div>
+);
+
+const NodeMarker: React.FC<{ n: Node }> = ({ n }) => {
+  const Icon = ICONS[n.kind];
+  const major = ['port', 'icd', 'rail', 'truck'].includes(n.kind);
+  return (
+    <Marker coordinates={n.coords}>
+      {major ? (
+        <>
+          <circle r={11} fill="url(#nodeGrad)" stroke="#fff" strokeWidth={2} style={{ filter: 'drop-shadow(0 2px 4px rgba(16,24,40,0.25))' }} />
+          {Icon && (
+            <g transform="translate(-7,-7)">
+              <Icon width={14} height={14} color="#fff" strokeWidth={2.2} />
+            </g>
+          )}
+        </>
+      ) : (
+        <circle r={3} fill="#94A3B8" stroke="#fff" strokeWidth={1} />
+      )}
+      <text textAnchor="middle" y={major ? 26 : 16}
+        style={{ fontFamily: 'inherit', fontSize: major ? 11 : 10, fontWeight: major ? 700 : 600, fill: '#334155', paintOrder: 'stroke', stroke: '#F8FAFC', strokeWidth: 3 }}>
+        {n.label}
+      </text>
+    </Marker>
+  );
+};
+
+const routePoints = (ids: string[]): [number, number][] => ids.map((id) => byId(id).coords);
+
+export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: string }> = ({ variant = 'freight', corridorLabel = 'Mumbai – Delhi DFC' }) => {
+  const [zoom, setZoom] = useState(1);
+  return (
+    <div className="relative w-full h-full rounded-3xl overflow-hidden border border-[#E2E8F0]"
+      style={{ background: 'radial-gradient(900px 500px at 55% 30%, #F3F0FF, #F8FAFC 70%)' }}>
+      <ComposableMap projection="geoMercator" projectionConfig={{ center: [80, 22.5], scale: 1050 }} style={{ width: '100%', height: '100%' }}>
+        <defs>
+          <linearGradient id="nodeGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#642DF5" /><stop offset="100%" stopColor="#06B6D4" />
+          </linearGradient>
+        </defs>
+        <ZoomableGroup zoom={zoom} center={[80, 22.5]} onMoveEnd={({ zoom: z }) => setZoom(z)} minZoom={1} maxZoom={5}>
+          <Geographies geography={GEO}>
+            {({ geographies }) =>
+              geographies
+                .filter((g) => g.properties.name === 'India')
+                .map((geo) => (
+                  <Geography key={geo.rsmKey} geography={geo}
+                    fill="#EEF0FB" stroke="#C7CBE8" strokeWidth={0.6}
+                    style={{ default: { outline: 'none' }, hover: { outline: 'none', fill: '#E7E9FA' }, pressed: { outline: 'none' } }} />
+                ))
+            }
+          </Geographies>
+
+          {/* Secondary networks */}
+          <Line coordinates={routePoints(HIGHWAY)} stroke="#E99A20" strokeWidth={1.4} strokeLinecap="round" opacity={0.65} />
+          <Line coordinates={routePoints(RAIL_SPUR)} stroke="#7C3AED" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
+          <Line coordinates={routePoints(['delhi', 'nagpur'])} stroke="#7C3AED" strokeWidth={1.1} strokeLinecap="round" opacity={0.4} />
+
+          {/* Main DFC corridor: glow + line + freight-flow dash */}
+          <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={6} strokeLinecap="round" opacity={0.22} />
+          <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={2.4} strokeLinecap="round" />
+          <Line coordinates={routePoints(CORRIDOR)} stroke="#EC4899" strokeWidth={1} strokeLinecap="round" strokeDasharray="4 4" />
+
+          {NODES.map((n) => <NodeMarker key={n.id} n={n} />)}
+        </ZoomableGroup>
+      </ComposableMap>
+
+      {/* Corridor pill */}
+      <div className="absolute left-1/2 top-4 -translate-x-1/2 px-3 py-1.5 rounded-full text-white text-xs font-semibold shadow-md flex items-center gap-1.5 z-10"
+        style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB,#06B6D4)' }}>
+        <TrainFront className="w-3.5 h-3.5" /> {corridorLabel}
+      </div>
+
+      {/* Scenario layers */}
+      <button className="absolute top-4 right-5 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 border border-[#E2E8F0] text-[#334155] text-sm font-semibold shadow-sm z-10">
+        <Layers className="w-4 h-4" /> {variant === 'twin' ? 'Scenario Library' : 'Scenario Layers'}
+      </button>
+
+      {/* Zoom controls */}
+      <div className="absolute top-20 right-5 flex flex-col gap-2 z-10">
+        <button onClick={() => setZoom((z) => Math.min(5, z + 0.5))} className="w-9 h-9 rounded-xl bg-white/95 border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#172033] shadow-sm"><Plus className="w-4 h-4" /></button>
+        <button onClick={() => setZoom((z) => Math.max(1, z - 0.5))} className="w-9 h-9 rounded-xl bg-white/95 border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#172033] shadow-sm"><Minus className="w-4 h-4" /></button>
+        <button onClick={() => setZoom(1)} className="w-9 h-9 rounded-xl bg-white/95 border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#172033] shadow-sm"><Maximize2 className="w-4 h-4" /></button>
+      </div>
+
+      <Legend variant={variant} />
+    </div>
+  );
+};
+
+export default IndiaMap;
