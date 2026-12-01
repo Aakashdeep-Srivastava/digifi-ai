@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { TopBarActions } from './TopBarActions';
 
 const NAV = [
   { label: 'Home', path: '/platform' },
@@ -54,19 +54,7 @@ export const PlatformNav: React.FC = () => {
         </nav>
       </div>
 
-      <div className="flex items-center gap-5">
-        <button className="relative text-[#64748B] hover:text-[#172033] transition-colors" aria-label="Notifications">
-          <Bell className="w-[22px] h-[22px]" strokeWidth={1.8} />
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style={{ background: '#5B3DF5' }} />
-        </button>
-        <div
-          className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold select-none"
-          style={{ background: BRAND_GRADIENT }}
-          title="Xphora AI"
-        >
-          AX
-        </div>
-      </div>
+      <TopBarActions />
     </header>
   );
 };

@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   MapPin, Ship, Building2, Search, Calendar, Layers, TrainFront, Truck, Waves,
   TriangleAlert, BarChart3, Leaf, Play, Loader2, ArrowRight, CheckCircle2, AlertCircle,
-  XCircle, Route, Package, SlidersHorizontal, Gauge, ChevronDown,
+  XCircle, Route, Package, SlidersHorizontal, Gauge, ChevronDown, PanelRightClose, PanelRightOpen,
 } from 'lucide-react';
 import { PlatformNav } from '../../components/platform/PlatformNav';
 import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
+import { LayoutToggle, usePersistedState, type Orientation } from '../../components/platform/LayoutToggle';
 
 const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -179,6 +180,8 @@ export const FreightStudio: React.FC = () => {
   const [validation, setValidation] = useState<{ ok: boolean; checks: Check[]; connectivity: Conn } | null>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [readyOpen, setReadyOpen] = usePersistedState<boolean>('digifi:freight:ready', true);
+  const [resOrient, setResOrient] = usePersistedState<Orientation>('digifi:freight:resOrient', 'horizontal');
 
   // registry + presets
   useEffect(() => {
@@ -255,7 +258,7 @@ export const FreightStudio: React.FC = () => {
 
         <div className="mb-6"><ObservedBaseline product="freight" defaultOpen={false} /></div>
 
-        <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
+        <div className={`grid gap-6 items-start ${readyOpen ? 'lg:grid-cols-[1fr_320px]' : 'lg:grid-cols-[1fr_48px]'}`}>
           {/* LEFT — the form */}
           <div className="space-y-6">
             {/* 01 — Study corridor */}
@@ -373,10 +376,26 @@ export const FreightStudio: React.FC = () => {
             </section>
           </div>
 
-          {/* RIGHT — model readiness (sticky) */}
+          {/* RIGHT — model readiness (sticky, collapsible) */}
+          {!readyOpen ? (
+            <aside className="hidden lg:flex lg:sticky lg:top-6 flex-col items-center w-12 rounded-3xl border border-[#E2E8F0] bg-white py-4">
+              <button onClick={() => setReadyOpen(true)} title="Show model readiness"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors">
+                <PanelRightOpen className="w-5 h-5" strokeWidth={1.8} />
+              </button>
+              <div className="mt-3 text-[11px] font-semibold text-[#94A3B8] [writing-mode:vertical-rl] rotate-180 tracking-wide">Model readiness</div>
+              {validation && <span className="mt-3 w-2.5 h-2.5 rounded-full" style={{ background: validation.ok ? '#16A36A' : '#E99A20' }} title={validation.ok ? 'Ready' : 'Not validated'} />}
+            </aside>
+          ) : (
           <aside className="lg:sticky lg:top-6 space-y-4">
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6">
-              <div className="flex items-center gap-2 text-[#172033] font-bold mb-1"><Gauge className="w-[18px] h-[18px] text-[#5B3DF5]" /> Model readiness</div>
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2 text-[#172033] font-bold"><Gauge className="w-[18px] h-[18px] text-[#5B3DF5]" /> Model readiness</div>
+                <button onClick={() => setReadyOpen(false)} title="Collapse"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors">
+                  <PanelRightClose className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                </button>
+              </div>
               <p className="text-[#64748B] text-sm mb-4">Validate source data, connectivity, units and parameters before execution.</p>
               {!validation && <div className="text-[#94A3B8] text-sm">Checking inputs…</div>}
               {validation && (
@@ -409,9 +428,10 @@ export const FreightStudio: React.FC = () => {
               <p className="text-[#94A3B8] text-[11px] mt-3 leading-snug">Conceptual interface. Values and controls are illustrative, not live model data. Mathematical modelling runs in the deterministic Python engine.</p>
             </div>
           </aside>
+          )}
         </div>
 
-        {result && <FreightResults result={result} />}
+        {result && <FreightResults result={result} orientation={resOrient} setOrientation={setResOrient} />}
       </main>
     </div>
   );
@@ -426,7 +446,7 @@ const Stat: React.FC<{ label: string; value: string; delta?: string | null; good
   </div>
 );
 
-const FreightResults: React.FC<{ result: any }> = ({ result }) => {
+const FreightResults: React.FC<{ result: any; orientation: Orientation; setOrientation: (o: Orientation) => void }> = ({ result, orientation, setOrientation }) => {
   const navigate = useNavigate();
   // Honest data gap — validation failed, no fabricated result returned.
   if (result.ok === false && result.data_class === 'input_gap') {
@@ -459,15 +479,18 @@ const FreightResults: React.FC<{ result: any }> = ({ result }) => {
           <h2 className="text-xl font-bold text-[#172033]">Model output</h2>
           <span className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: '#EDE9FE', color: '#6425F5' }}>{result.data_class === 'modelled' ? 'Modelled' : 'Heuristic'}</span>
         </div>
-        {result.run_id && (
-          <button onClick={() => navigate(`/freight?run=${result.run_id}`)} className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold" style={{ background: '#EDE9FE', color: '#4325C7' }}>
-            Open in dashboard <ArrowRight className="w-4 h-4" />
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          <LayoutToggle value={orientation} onChange={setOrientation} />
+          {result.run_id && (
+            <button onClick={() => navigate(`/freight?run=${result.run_id}`)} className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold" style={{ background: '#EDE9FE', color: '#4325C7' }}>
+              Open in dashboard <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
       <p className="text-[#94A3B8] text-xs mb-6">{s.uncertainty_note}</p>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className={`grid gap-4 mb-6 ${orientation === 'vertical' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-4'}`}>
         <Stat label="Baseline flow" value={`${s.baseline_flow_mt} MT`} />
         <Stat label="Scenario flow" value={`${s.scenario_flow_mt} MT`} delta={s.flow_delta_pct} good />
         <Stat label="Transport cost" value={`₹${Number(s.transport_cost_per_teu_inr || 0).toLocaleString('en-IN')}/TEU`} />
@@ -478,7 +501,7 @@ const FreightResults: React.FC<{ result: any }> = ({ result }) => {
         <Stat label="Rail share" value={`${ms.rail ?? '—'}%`} delta={ms.rail >= 40 ? '▲ modal shift' : undefined} good={ms.rail >= 40} />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-5 mb-5">
+      <div className={`grid gap-5 mb-5 ${orientation === 'vertical' ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
         <div className="p-5 rounded-2xl border border-[#E2E8F0]">
           <div className="font-bold text-[#172033] mb-3">Network link utilisation <span className="text-[#94A3B8] font-medium text-xs">(relative corridor load)</span></div>
           {(s.link_utilisation || []).map((l: any) => (
@@ -499,8 +522,8 @@ const FreightResults: React.FC<{ result: any }> = ({ result }) => {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-5">
-        <div className="md:col-span-2 p-5 rounded-2xl overflow-x-auto" style={{ background: '#F7F5FF', border: '1px solid #E9E3FF' }}>
+      <div className={`grid gap-5 ${orientation === 'vertical' ? 'grid-cols-1' : 'md:grid-cols-3'}`}>
+        <div className={`p-5 rounded-2xl overflow-x-auto ${orientation === 'vertical' ? '' : 'md:col-span-2'}`} style={{ background: '#F7F5FF', border: '1px solid #E9E3FF' }}>
           <div className="font-semibold text-[#4325C7] mb-3">Sensitivity (baseline → scenario)</div>
           <table className="w-full text-sm">
             <thead><tr className="text-[#94A3B8] text-xs"><th className="text-left font-semibold pb-2">Lever</th><th className="text-right font-semibold pb-2">Baseline</th><th className="text-right font-semibold pb-2">Scenario</th><th className="text-right font-semibold pb-2">Δ</th></tr></thead>

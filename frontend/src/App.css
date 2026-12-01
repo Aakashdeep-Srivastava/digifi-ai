@@ -66,10 +66,35 @@ body {
   .hero-section h1 {
     font-size: 32px;
   }
-  
+
   .hero-section p {
     font-size: 16px;
   }
-} 
+}
+*/
+
+/* ---------------------------------------------------------------------------
+   Dark mode (toggled from the avatar menu → sets `.dark` on <html>).
+   The app is built with a premium white palette using inline colours, so a
+   per-component dark theme isn't feasible without a rewrite. We invert the
+   whole document and hue-rotate to preserve brand hues (violet stays violet),
+   then counter-invert raster media so logos/photos render normally. This gives
+   a complete, consistent dark appearance from a single toggle.
+--------------------------------------------------------------------------- */
+html.dark {
+  filter: invert(1) hue-rotate(180deg);
+  background-color: #0b0e14;
+}
+html.dark img,
+html.dark video,
+html.dark canvas,
+html.dark .no-invert {
+  filter: invert(1) hue-rotate(180deg);
+}
+html.dark {
+  color-scheme: dark;
+}
+/* Smooth the flip so toggling doesn't flash harshly. */
+html { transition: filter 180ms ease; }
 
 */

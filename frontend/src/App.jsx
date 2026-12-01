@@ -2,14 +2,6 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
-import {
-  SignedIn,
-  SignedOut,
-  RedirectToSignIn,
-  SignIn,
-  SignUp,
-  UserButton
-} from '@clerk/clerk-react';
 import './App.css';
 import { PaymentPage } from './pages/PaymentPage';
 import { LandingPage } from './pages/LandingPage';   // new unified landing (own nav)
@@ -38,7 +30,6 @@ const named = (p, key) => lazy(() =>
 const DemoPage = named(() => import('./pages/DemoPage'), 'DemoPage');
 const PortSelectionPage = named(() => import('./pages/PortSelectionPage'), 'PortSelectionPage');
 const AdminDashboard = named(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard');
-const SignInPage = named(() => import('./pages/SignInPage'), 'SignInPage');
 const AdminPage = named(() => import('./pages/AdminPage'), 'AdminPage');
 const UsersHome = named(() => import('./pages/UsersHome'), 'UsersHome');
 const PlatformHome = named(() => import('./pages/platform/PlatformHome'), 'PlatformHome');
@@ -54,13 +45,6 @@ const RouteFallback = () => (
 );
 
 const PLATFORM_PATHS = ['/platform', '/twin', '/freight', '/data', '/agents'];
-
-// Import publishable key
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
-
-if (!PUBLISHABLE_KEY) {
-  throw new Error("Missing Publishable Key")
-}
 
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -97,12 +81,9 @@ function App() {
               
               <Route path="/usershome" element={<UsersHome />} />
               
-              {/* Authentication Routes */}
-              <Route path="/sign-in/*" element={<SignInPage />} />
-              <Route
-                path="/sign-up/*"
-                element={<div style={{ display: 'flex', justifyContent: 'center', padding: '50px' }}><SignUp routing="path" path="/sign-up" /></div>}
-              />
+              {/* Auth removed — public demo. Any legacy sign-in links go home. */}
+              <Route path="/sign-in/*" element={<Navigate to="/platform" replace />} />
+              <Route path="/sign-up/*" element={<Navigate to="/platform" replace />} />
 
               {/* Core experience is open — visitors go straight in, no sign-in gate */}
               <Route path="/port" element={<PortSelectionPage />} />
@@ -117,19 +98,7 @@ function App() {
               <Route path="/freight/data" element={<DataPage />} />
               <Route path="/data" element={<DataPage />} />
               <Route path="/agents" element={<AgentsPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <>
-                    <SignedIn>
-                      <AdminPage />
-                    </SignedIn>
-                    <SignedOut>
-                      <RedirectToSignIn />
-                    </SignedOut>
-                  </>
-                }
-              />
+              <Route path="/admin" element={<AdminPage />} />
             </Routes>
             </Suspense>
           </BrowserRouter>

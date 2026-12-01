@@ -2,15 +2,27 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
-  Bell, ChevronDown, Compass, Send, ChevronUp,
+  ChevronDown, Compass, Send, ChevronUp, PanelLeft, PanelRightClose, PanelRightOpen,
 } from 'lucide-react';
 import { IndiaMap } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
 import { ObservedBaseline } from '../../../components/platform/ObservedBaseline';
+import { TopBarActions } from '../../../components/platform/TopBarActions';
+import { LayoutToggle, usePersistedState, type Orientation } from '../../../components/platform/LayoutToggle';
+
+const RAIL = [
+  { I: Home, label: 'Overview', path: '/platform' },
+  { I: Layers, label: 'Scenarios', path: null },
+  { I: Database, label: 'Data registry', path: '/data' },
+  { I: LineChart, label: 'Analytics', path: null },
+  { I: Share2, label: 'Flows', path: null },
+  { I: BarChart3, label: 'Reports', path: null },
+  { I: FileText, label: 'Docs', path: null },
+  { I: Settings, label: 'Settings', path: null },
+];
 
 export const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const RAIL_ICONS = [Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings];
 
 // Honest status chip (T2): polls platform health; shows Live / Heuristic / Offline.
 const HealthChip: React.FC = () => {
@@ -97,7 +109,15 @@ const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items
   );
 };
 
-const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+type TopBarProps = {
+  cfg: DashboardConfig;
+  orientation: Orientation;
+  setOrientation: (o: Orientation) => void;
+  railOpen: boolean;
+  setRailOpen: (v: boolean) => void;
+};
+
+const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railOpen, setRailOpen }) => {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'2D' | '3D'>('2D');
   const base = cfg.product === 'Twin' ? '/twin' : '/freight';
@@ -114,7 +134,11 @@ const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
   ];
   return (
     <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-50">
-      <div className="flex items-center gap-4 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
+        <button onClick={() => setRailOpen(!railOpen)} aria-label="Toggle sidebar" aria-pressed={railOpen}
+          className="hidden md:flex w-9 h-9 rounded-xl items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
+          <PanelLeft className="w-5 h-5" strokeWidth={1.8} />
+        </button>
         <button onClick={() => navigate('/platform')} className="flex items-center gap-2.5 shrink-0">
           <img src="/digifi_icon.png" alt="digiFi" className="w-8 h-8 object-contain" />
           <span className="text-[1.1rem] font-extrabold tracking-tight text-[#172033]">digiFi AI</span>
@@ -133,30 +157,35 @@ const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
           <Pill active={mode === '2D'} onClick={() => setMode('2D')}>◱ 2D</Pill>
           <Pill active={mode === '3D'} onClick={() => setMode('3D')}>◈ 3D</Pill>
         </div>
+        <LayoutToggle value={orientation} onChange={setOrientation} />
       </div>
 
       <div className="flex items-center gap-4">
         <HealthChip />
-        <button className="relative text-[#64748B]"><Bell className="w-[22px] h-[22px]" strokeWidth={1.8} /><span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style={{ background: '#5B3DF5' }} /></button>
-        <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND }}>AX</div>
+        <TopBarActions />
       </div>
     </header>
   );
 };
 
-const IconRail: React.FC = () => {
+const IconRail: React.FC<{ open: boolean }> = ({ open }) => {
   const navigate = useNavigate();
   return (
-    <nav className="hidden md:flex flex-col items-center gap-1 w-16 shrink-0 bg-white border-r border-[#E2E8F0] py-4">
-      {RAIL_ICONS.map((I, i) => (
-        <button key={i} onClick={() => i === 0 && navigate('/platform')}
-          className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors"
-          style={i === 0 ? { background: '#EDE9FE', color: '#5B3DF5' } : { color: '#94A3B8' }}
-          onMouseOver={(e) => { if (i !== 0) e.currentTarget.style.color = '#5B3DF5'; }}
-          onMouseOut={(e) => { if (i !== 0) e.currentTarget.style.color = '#94A3B8'; }}>
-          <I className="w-[20px] h-[20px]" strokeWidth={1.8} />
-        </button>
-      ))}
+    <nav className={`hidden md:flex flex-col gap-1 shrink-0 bg-white border-r border-[#E2E8F0] py-4 transition-all duration-200 ${open ? 'w-[208px] px-3 items-stretch' : 'w-16 px-0 items-center'}`}>
+      {RAIL.map((item, i) => {
+        const active = i === 0;
+        return (
+          <button key={item.label} onClick={() => item.path && navigate(item.path)}
+            title={item.label}
+            className={`h-10 rounded-xl flex items-center transition-colors ${open ? 'w-full px-3 gap-3' : 'w-10 justify-center'}`}
+            style={active ? { background: '#EDE9FE', color: '#5B3DF5' } : { color: '#94A3B8' }}
+            onMouseOver={(e) => { if (!active) e.currentTarget.style.color = '#5B3DF5'; }}
+            onMouseOut={(e) => { if (!active) e.currentTarget.style.color = '#94A3B8'; }}>
+            <item.I className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
+            {open && <span className="text-sm font-semibold whitespace-nowrap" style={active ? { color: '#4325C7' } : { color: '#64748B' }}>{item.label}</span>}
+          </button>
+        );
+      })}
     </nav>
   );
 };
@@ -182,17 +211,32 @@ const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
   </div>
 );
 
-const AgentPanel: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+const AgentPanel: React.FC<{ cfg: DashboardConfig; panelOpen: boolean; setPanelOpen: (v: boolean) => void }> = ({ cfg, panelOpen, setPanelOpen }) => {
   const [tab, setTab] = useState(cfg.rightTabs[0]);
   const [cot, setCot] = useState(cfg.cotTabs[0]);
   const [open, setOpen] = useState(true);
+  if (!panelOpen) {
+    return (
+      <aside className="hidden lg:flex w-12 shrink-0 border-l border-[#E2E8F0] bg-white flex-col items-center py-4">
+        <button onClick={() => setPanelOpen(true)} title="Show agents panel"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors">
+          <PanelRightOpen className="w-5 h-5" strokeWidth={1.8} />
+        </button>
+        <div className="mt-3 text-[11px] font-semibold text-[#94A3B8] [writing-mode:vertical-rl] rotate-180 tracking-wide">{cfg.rightTitle}</div>
+      </aside>
+    );
+  }
   return (
-    <aside className="w-[360px] shrink-0 border-l border-[#E2E8F0] bg-white flex flex-col min-h-0">
+    <aside className="hidden lg:flex w-[360px] shrink-0 border-l border-[#E2E8F0] bg-white flex-col min-h-0">
       <div className="flex items-center gap-1 px-3 pt-3 pb-2 border-b border-[#E2E8F0]">
         {cfg.rightTabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className="px-3 py-1.5 rounded-lg text-sm font-semibold"
             style={t === tab ? { background: '#EDE9FE', color: '#4325C7' } : { color: '#64748B' }}>{t}</button>
         ))}
+        <button onClick={() => setPanelOpen(false)} title="Collapse panel"
+          className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors">
+          <PanelRightClose className="w-[18px] h-[18px]" strokeWidth={1.8} />
+        </button>
       </div>
       <div className="p-4 overflow-y-auto flex-1">
         <div className="font-bold text-[#172033] mb-3 flex items-center gap-2"><Compass className="w-4 h-4 text-[#5B3DF5]" /> {cfg.rightTitle}</div>
@@ -239,17 +283,21 @@ export const KpiTile: React.FC<{ k: KPI }> = ({ k }) => (
 );
 
 export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+  const [orientation, setOrientation] = usePersistedState<Orientation>('digifi:dash:orient', 'horizontal');
+  const [railOpen, setRailOpen] = usePersistedState<boolean>('digifi:dash:rail', false);
+  const [agentOpen, setAgentOpen] = usePersistedState<boolean>('digifi:dash:agents', true);
+  const vertical = orientation === 'vertical';
   return (
     <div className="h-screen flex flex-col" style={{ background: '#F8FAFC' }}>
-      <TopBar cfg={cfg} />
+      <TopBar cfg={cfg} orientation={orientation} setOrientation={setOrientation} railOpen={railOpen} setRailOpen={setRailOpen} />
       <div className="flex flex-1 min-h-0">
-        <IconRail />
+        <IconRail open={railOpen} />
         <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
-          <div className="flex gap-5 p-5 min-h-[560px]">
-            <div className="w-[340px] shrink-0">{cfg.leftPanel}</div>
-            <div className="flex-1 min-w-0"><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} /></div>
+          <div className={`gap-5 p-5 ${vertical ? 'flex flex-col' : 'flex min-h-[560px]'}`}>
+            <div className={vertical ? 'w-full' : 'w-[340px] shrink-0'}>{cfg.leftPanel}</div>
+            <div className={`min-w-0 ${vertical ? 'w-full h-[460px]' : 'flex-1'}`}><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} /></div>
           </div>
-          <div className="px-5 pb-6 grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className={`px-5 pb-6 grid gap-5 ${vertical ? 'grid-cols-1' : 'grid-cols-1 xl:grid-cols-3'}`}>
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
               <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
                 <span className="font-bold text-[#172033]">{cfg.product === 'Twin' ? 'Key Operational KPIs' : 'Key Model Results (2030)'}</span>
@@ -269,7 +317,7 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
           </div>
           <div className="px-5 pb-6"><ObservedBaseline product={cfg.mapVariant} defaultOpen={false} /></div>
         </div>
-        <AgentPanel cfg={cfg} />
+        <AgentPanel cfg={cfg} panelOpen={agentOpen} setPanelOpen={setAgentOpen} />
       </div>
     </div>
   );
