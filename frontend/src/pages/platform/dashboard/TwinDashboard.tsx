@@ -146,8 +146,11 @@ export const TwinDashboard: React.FC = () => {
   }, [params]);
 
   const kpis = (d?.kpis || PLACEHOLDER_KPIS).map((k: any, i: number) => ({ ...k, icon: KPI_ICONS[i] }));
+  const aStatus: 'RUNNING' | 'DONE' | 'IDLE' = loading ? 'RUNNING' : (d ? 'DONE' : 'IDLE');
+  const agents = BASE.agents.map((a) => ({ ...a, status: aStatus, progress: aStatus === 'DONE' ? 100 : aStatus === 'RUNNING' ? 55 : 8 }));
   const cfg: DashboardConfig = {
     ...BASE,
+    agents,
     kpis,
     dataClass: d ? (d.data_class || 'heuristic_estimate') : 'illustrative',
     runId: d?.run_id,

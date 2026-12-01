@@ -34,7 +34,7 @@ const HealthChip: React.FC = () => {
   );
 };
 
-export type AgentItem = { name: string; desc: string; status: 'RUNNING' | 'IDLE'; icon: React.ComponentType<any>; progress: number };
+export type AgentItem = { name: string; desc: string; status: 'RUNNING' | 'IDLE' | 'DONE'; icon: React.ComponentType<any>; progress: number };
 export type KPI = { label: string; value: string; delta?: string; up?: boolean; icon: React.ComponentType<any> };
 export type LogItem = { time: string; text: string; color: string };
 
@@ -132,11 +132,13 @@ const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
         <div className="flex items-center justify-between gap-2">
           <span className="font-bold text-[#172033] text-[0.95rem] truncate">{a.name}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
-            style={a.status === 'RUNNING' ? { background: '#DCFCE7', color: '#16A36A' } : { background: '#F1F5F9', color: '#94A3B8' }}>{a.status}</span>
+            style={a.status === 'DONE' ? { background: '#DCFCE7', color: '#16A36A' }
+              : a.status === 'RUNNING' ? { background: '#EDE9FE', color: '#5B3DF5' }
+              : { background: '#F1F5F9', color: '#94A3B8' }}>{a.status}</span>
         </div>
         <div className="text-[#64748B] text-xs mt-0.5 leading-snug">{a.desc}</div>
         <div className="mt-2.5 h-1.5 rounded-full bg-[#EEF1F6] overflow-hidden">
-          <div className="h-full rounded-full" style={{ width: `${a.progress}%`, background: a.status === 'RUNNING' ? BRAND : '#CBD5E1' }} />
+          <div className="h-full rounded-full" style={{ width: `${a.progress}%`, background: a.status === 'IDLE' ? '#CBD5E1' : BRAND }} />
         </div>
       </div>
     </div>

@@ -1,44 +1,54 @@
 name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
-
-permissions:
-  contents: read
+  pull_request:
+    branches: [main]
 
 jobs:
-  backend-syntax:
-    name: Backend syntax
+  engines:
+    name: Engine tests (pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Compile Python sources
-        run: python -m compileall -q backend
+      - name: Install (engines only — no heavy ML deps)
+        run: pip install numpy pytest
+      - name: Run engine tests
+        working-directory: backend
+        run: python -m pytest tests/engines -q
 
-  frontend-build:
+  frontend:
     name: Frontend build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 11
+          version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: pnpm
+          node-version: '20'
+          cache: 'pnpm'
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - name: Install dependencies
+      - name: Install
         working-directory: frontend
         run: pnpm install --frozen-lockfile
       - name: Build
         working-directory: frontend
         run: pnpm build
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
         env:
-          VITE_CLERK_PUBLISHABLE_KEY: pk_test_ci_placeholder
-          VITE_API_BASE_URL: http://localhost:8000
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
