@@ -245,7 +245,7 @@ export const FreightStudio: React.FC = () => {
           <div className="relative flex items-start justify-between gap-6 flex-wrap">
             <div className="max-w-2xl">
               <span className="inline-block px-3.5 py-1.5 rounded-full text-[13px] font-semibold mb-3" style={{ background: '#EDE9FE', color: '#4325C7' }}>Freight Intelligence · Model Input Studio</span>
-              <h1 className="text-[2.3rem] leading-[1.1] font-extrabold text-[#172033] tracking-tight mb-2">Freight Scenario Studio</h1>
+              <h1 className="text-[2.05rem] leading-[1.08] font-extrabold text-[#172033] tracking-tight mb-2">Freight Scenario Studio</h1>
               <p className="text-[#64748B] leading-relaxed max-w-xl">Configure a multimodal freight model over India's export corridors — facilities, demand, transport resources, model and interventions. Values are illustrative and uncalibrated until data is ingested.</p>
             </div>
             <div className="hidden lg:flex items-end gap-3 pt-4">

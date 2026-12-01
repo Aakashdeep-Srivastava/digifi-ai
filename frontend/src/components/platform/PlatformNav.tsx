@@ -48,13 +48,13 @@ export const PlatformNav: React.FC = () => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className="px-4 py-2 rounded-lg text-[0.95rem] font-semibold transition-colors"
+                className={`px-4 py-2 rounded-lg text-[0.95rem] font-semibold ${active ? '' : 'hover:bg-[#F3F1FB]'}`}
                 style={
                   active
                     ? { background: '#EDE9FE', color: '#4325C7' }
                     : { color: '#64748B' }
                 }
-                onMouseOver={(e) => { if (!active) e.currentTarget.style.color = '#172033'; }}
+                onMouseOver={(e) => { if (!active) e.currentTarget.style.color = '#4325C7'; }}
                 onMouseOut={(e) => { if (!active) e.currentTarget.style.color = '#64748B'; }}
               >
                 {item.label}

@@ -12,6 +12,41 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ---------------------------------------------------------------------------
+   Typography scale (apple-design §15): smaller, more refined type.
+   A measured global reduction of the rem base (16px → 14.5px ≈ 90.6%) scales the
+   whole rem-based system down together, so fonts shrink without breaking any
+   layout. Headings get size-specific negative tracking + tighter leading; body
+   stays near-neutral. System font already ships optical sizing & tracking.
+--------------------------------------------------------------------------- */
+html { font-size: 14.5px; }
+
+/* Size-specific negative tracking on large headings only (keeps body untouched,
+   so badges/pills/icon rows aren't disturbed). */
+h1, h2, h3 { letter-spacing: -0.021em; }
+
+/* ---------------------------------------------------------------------------
+   Interactive feel (apple-design §1 Response, §4 behaviour): every pressable
+   element gets an instant, continuous hover transition and a tactile press.
+   Colours animate in ~140ms; the press scale gives physical feedback.
+--------------------------------------------------------------------------- */
+button, a, [role="button"], summary, select {
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease,
+              box-shadow 160ms ease, transform 110ms ease, filter 140ms ease, opacity 140ms ease;
+}
+button:active:not(:disabled),
+[role="button"]:active { transform: scale(0.98); }
+
+/* Icons inside a hovered control pick up the control's accent colour. */
+button:hover svg, a:hover svg, [role="button"]:hover svg { transition: color 140ms ease, stroke 140ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  button, a, [role="button"], summary, select {
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  button:active:not(:disabled), [role="button"]:active { transform: none; }
+}
+
 /* 客户端页面 */
 /*
 

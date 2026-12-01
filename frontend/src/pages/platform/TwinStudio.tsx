@@ -147,7 +147,7 @@ export const TwinStudio: React.FC = () => {
               <div className="relative overflow-hidden rounded-3xl mb-6">
                 <div className="flex items-start justify-between gap-6 flex-wrap">
                   <div className="max-w-2xl">
-                    <h1 className="text-[2.5rem] leading-[1.1] font-extrabold text-[#172033] tracking-tight mb-3">Port-Hinterland Evacuation Scenario</h1>
+                    <h1 className="text-[2.1rem] leading-[1.08] font-extrabold text-[#172033] tracking-tight mb-3">Port-Hinterland Evacuation Scenario</h1>
                     <p className="text-[#64748B] text-[1.02rem] leading-relaxed">Simulate and optimise evacuation of import/export containers from port to inland destinations using road, rail and multimodal coordination.</p>
                   </div>
                   <span className="px-4 py-2 rounded-full text-[13px] font-semibold text-white shrink-0" style={{ background: BRAND }}>DigiTwin · Multimodal Logistics</span>

@@ -186,7 +186,7 @@ export const LandingPage: React.FC = () => {
           style={{ backgroundImage: 'radial-gradient(#E6E2F5 1px, transparent 1px)', backgroundSize: '26px 26px', opacity: 0.5, maskImage: 'radial-gradient(ellipse at 50% 0%, black, transparent 75%)' }} />
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center">
           <span className="inline-block px-4 py-2 rounded-full text-sm font-bold mb-6" style={{ background: '#fff', border: '1.5px solid #D9CEFB', color: '#4325C7' }}>Unified Freight Intelligence Platform</span>
-          <h1 className="text-[2.6rem] sm:text-[3.4rem] leading-[1.08] font-black text-[#17152B] tracking-tight">
+          <h1 className="text-[2.3rem] sm:text-[3rem] leading-[1.06] font-black text-[#17152B] tracking-tight">
             One Platform. Two Problems.<br />
             Complete <span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Freight Intelligence.</span>
           </h1>

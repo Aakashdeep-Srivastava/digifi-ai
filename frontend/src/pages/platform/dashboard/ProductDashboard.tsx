@@ -181,7 +181,7 @@ const IconRail: React.FC<{ open: boolean }> = ({ open }) => {
         return (
           <button key={item.label} onClick={() => item.path && navigate(item.path)}
             title={item.label}
-            className={`h-10 rounded-xl flex items-center transition-colors ${open ? 'w-full px-3 gap-3' : 'w-10 justify-center'}`}
+            className={`h-10 rounded-xl flex items-center ${open ? 'w-full px-3 gap-3' : 'w-10 justify-center'} ${active ? '' : 'hover:bg-[#F3F1FB]'}`}
             style={active ? { background: '#EDE9FE', color: '#5B3DF5' } : { color: '#94A3B8' }}
             onMouseOver={(e) => { if (!active) e.currentTarget.style.color = '#5B3DF5'; }}
             onMouseOut={(e) => { if (!active) e.currentTarget.style.color = '#94A3B8'; }}>
