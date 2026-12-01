@@ -1,6 +1,8 @@
 # Data Sources Register — India Freight
 
-**As of 1 Dec 2026, no source below is ingested.** All numbers currently shown in the Digifi platform (Twin and Freight) are **heuristic / static** seeds (see `backend/data/mock/*.json` and templated model estimates). This register is the **build spec**: it defines the 23 official India freight data sources we will wire in, what each feeds, where it surfaces, and its ingestion priority. Every row's status is **Registered** — nothing has been pulled yet.
+**As of 1 Dec 2026, no source below is wired as a live feed.** The scenario-engine numbers remain **heuristic / illustrative** seeds (templated model estimates). This register is the **build spec**: it defines the 23 official India freight data sources we will wire in, what each feeds, where it surfaces, and its ingestion priority. Every row's status is **Registered** — no live ingestion pipeline has been built yet.
+
+**Update (1 Dec 2026, CP5):** a curated **observed baseline** is now surfaced read-only — `backend/data_registry/seed_india.py`, served via `GET /api/v2/freight|twin/baseline` and the ObservedBaseline panel. It encodes published figures from sources #4 (DFCCIL), #8 (IPA/JNPA), #10 (LDB), DPIIT–NCAER and Indian Railways **with per-figure provenance and honest data classes** (govt_reported / observed / derived / **data-gap** for unpublished fields). This is a hand-curated snapshot, **not** a live feed, and does not change the engine (still illustrative/uncalibrated — see DECISIONS D-012). Live ingestion + engine calibration remains the P0 work (T13–T17).
 
 Each row is a contract between a source and the product. "Feeds Freight" / "Feeds Twin" state which product consumes it; "Screen element(s)" names where it appears; "DB table(s)" names the target schema; "Data class" records provenance honesty (observed / govt_reported / derived / assumption / synthetic).
 
