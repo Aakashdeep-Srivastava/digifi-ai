@@ -11,9 +11,12 @@ import {
   UserButton
 } from '@clerk/clerk-react';
 import './App.css';
-import { PaymentPage } from './pages/PaymentPage';   // landing — keep eager
+import { PaymentPage } from './pages/PaymentPage';
+import { LandingPage } from './pages/LandingPage';   // new unified landing (own nav)
 import { CommonHeader } from './components/CommonHeader';
 import { HeaderProvider } from './context/HeaderContext';
+
+const OWN_NAV_PATHS = ['/', '/pay', '/platform', '/twin', '/freight', '/data', '/agents'];
 
 // T4d — code-split: lazy-load heavy routes (deck.gl/three.js demo, admin, platform)
 const named = (p, key) => lazy(() => p().then((m) => ({ default: m[key] })));
@@ -58,10 +61,10 @@ function RouteTracker() {
 // Platform routes render their own PlatformNav, so hide the marketing header there.
 function ConditionalHeader() {
   const location = useLocation();
-  const isPlatform = PLATFORM_PATHS.some(
-    (p) => location.pathname === p || location.pathname.startsWith(p + '/')
+  const ownNav = OWN_NAV_PATHS.some(
+    (p) => location.pathname === p || (p !== '/' && location.pathname.startsWith(p + '/'))
   );
-  if (isPlatform) return null;
+  if (ownNav) return null;   // these pages render their own nav
   return <CommonHeader />;
 }
 
@@ -74,8 +77,8 @@ function App() {
             <RouteTracker />
             <Suspense fallback={<RouteFallback />}>
             <Routes>
-              <Route path="/" element={<Navigate to="/pay" replace />} />
-              <Route path="/pay" element={<PaymentPage />} />
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/pay" element={<LandingPage />} />
               
               <Route path="/usershome" element={<UsersHome />} />
               
