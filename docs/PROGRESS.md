@@ -1,5 +1,13 @@
 # Digifi AI — Build Progress
 
+## Checkpoint 4 (1 Dec 2026, later)
+- **T7 (data registry) DONE:** `backend/data_registry/` + `GET /api/v2/platform/datasets` (Neon-seeded `datasets` table, 23 official sources — 9 P0/8 P1/6 P2, all "Registered") + the **`/freight/data`** register page (feeds/priority/data-class/status, honest "0 ingested" banner).
+- **T24 (CI) DONE & GREEN:** `.github/workflows/ci.yml` — engine pytest (17 tests), frontend build, and **gitleaks** secret scan all pass on every push to `main` (verified: 3/3 recent runs success). gitleaks clean ⇒ no secrets in history.
+- **T10-lite (honesty):** agent cards now reflect the real run state (RUNNING while computing → DONE after a run → IDLE if offline) instead of a permanent fake "RUNNING".
+- **`docs/DEMO_SCRIPT.md`** (7-min jury walkthrough per app) written.
+- **State of play:** both products engine-backed & "Modelled"; data register live; CI green; landing + honesty layer done. Core platform is demo-complete and honest.
+- **Remaining (large):** T13–T15 (ingest P0 data + calibrate freight), T16/T17 twin calibration, T20 (Monte Carlo + portfolio), T19 (validation scorecard), T21 (approve/reject), T22 (reports), T5 (auth-for-write), T10/T11-full (per-run agent runtime + Titan RAG).
+
 ## Checkpoint 3 (1 Dec 2026, later)
 - **Twin engine (T16/T17/T18-twin) DONE:** `backend/engines/twin/` — deterministic container-lifecycle state machine + capacity model + hand-rolled discrete-event simulation + greedy capacity-constrained optimiser (zero violations) + missed-handoff risk + feasibility audit. **9 pytest tests pass** (17 total across both engines). Wired into `/twin` → **`data_class: "modelled"`** (source engine, `twin-0.1.0`), with baseline-vs-scenario deltas, live counts, evacuation curve, plan/audit event log. Inputs illustrative/synthetic (ULIP/LDB calibration = T7).
 - **Both `/freight` and `/twin` are now Modelled** (computed engines) with honest "assumption/synthetic inputs" notes. No hard-coded KPIs remain on either dashboard.
