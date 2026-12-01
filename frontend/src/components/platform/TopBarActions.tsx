@@ -29,14 +29,15 @@ function useClickOutside<T extends HTMLElement>(onOut: () => void) {
 }
 
 const NOTIFS = [
-  { t: 'Freight model run completed', d: 'JNPA → Dadri · rail-capacity scenario', time: 'just now', dot: '#16A36A' },
-  { t: 'WDFC complete end-to-end', d: 'Official baseline updated · 31 Mar 2026', time: '2h', dot: '#5B3DF5' },
-  { t: 'Data gap flagged', d: 'Corridor OD tonnage not published (ULIP pending)', time: '1d', dot: '#E99A20' },
+  { t: 'Freight model run completed', d: 'JNPA → Dadri · rail-capacity scenario', time: 'just now', dot: '#16A36A', to: '/freight' },
+  { t: 'WDFC complete end-to-end', d: 'Official baseline updated · 31 Mar 2026', time: '2h', dot: '#5B3DF5', to: '/data' },
+  { t: 'Data gap flagged', d: 'Corridor OD tonnage not published (ULIP pending)', time: '1d', dot: '#E99A20', to: '/data' },
 ];
 
 const NotificationBell: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(true);
+  const navigate = useNavigate();
   const ref = useClickOutside<HTMLDivElement>(() => setOpen(false));
   return (
     <div className="relative" ref={ref}>
@@ -53,14 +54,15 @@ const NotificationBell: React.FC = () => {
           </div>
           <div className="max-h-[320px] overflow-y-auto">
             {NOTIFS.map((n, i) => (
-              <div key={i} className="flex gap-3 px-4 py-3 border-b border-[#F8FAFC] last:border-0 hover:bg-[#F8F7FC] transition-colors">
+              <button key={i} onClick={() => { setOpen(false); setUnread(false); navigate(n.to); }}
+                className="w-full text-left flex gap-3 px-4 py-3 border-b border-[#F8FAFC] last:border-0 hover:bg-[#F8F7FC] transition-colors">
                 <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: n.dot }} />
                 <div className="min-w-0">
                   <div className="text-[#172033] text-sm font-semibold">{n.t}</div>
                   <div className="text-[#64748B] text-xs leading-snug">{n.d}</div>
                   <div className="text-[#94A3B8] text-[11px] mt-0.5">{n.time}</div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
           <div className="px-4 py-2.5 text-center border-t border-[#F1F5F9]">

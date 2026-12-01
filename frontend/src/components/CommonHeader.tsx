@@ -1,5 +1,5 @@
 import React from 'react';
-import { SignedIn, SignedOut, UserButton, useClerk, useUser } from '@clerk/clerk-react';
+import { SignedIn, SignedOut, UserButton, useClerk, useUser } from '../lib/auth-stub';
 import { Menu as MenuIcon, Home, Settings } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Dropdown, MenuProps } from 'antd';
@@ -65,7 +65,8 @@ export const CommonHeader: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px', minWidth: 0 }}>
                 <div
                     style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', flexShrink: 0 }}
-                    onClick={() => navigate('/pay')}
+                    onClick={() => navigate('/')}
+                    title="Home"
                 >
                     <img
                         src="/digifi_icon.png"

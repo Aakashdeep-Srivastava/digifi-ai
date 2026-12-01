@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { TopBarActions } from './TopBarActions';
 
 const NAV = [
@@ -20,9 +21,18 @@ export const PlatformNav: React.FC = () => {
     <header
       className="sticky top-0 z-50 flex items-center justify-between px-6 h-16 bg-white/90 backdrop-blur-sm border-b border-[#E2E8F0]"
     >
-      <div className="flex items-center gap-10 min-w-0">
+      <div className="flex items-center gap-6 min-w-0">
         <button
-          onClick={() => navigate('/platform')}
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          aria-label="Go back"
+          title="Back"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" strokeWidth={1.9} />
+        </button>
+        <button
+          onClick={() => navigate('/')}
+          title="Home"
           className="flex items-center gap-2.5 shrink-0"
         >
           <img src="/digifi_icon.png" alt="digiFi" className="w-8 h-8 object-contain" />

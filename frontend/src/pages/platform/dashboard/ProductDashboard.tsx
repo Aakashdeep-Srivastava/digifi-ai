@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
-  ChevronDown, Compass, Send, ChevronUp, PanelLeft, PanelRightClose, PanelRightOpen,
+  ChevronDown, Compass, Send, ChevronUp, PanelLeft, PanelRightClose, PanelRightOpen, ArrowLeft,
 } from 'lucide-react';
 import { IndiaMap } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
@@ -12,13 +12,13 @@ import { LayoutToggle, usePersistedState, type Orientation } from '../../../comp
 
 const RAIL = [
   { I: Home, label: 'Overview', path: '/platform' },
-  { I: Layers, label: 'Scenarios', path: null },
+  { I: Layers, label: 'Scenarios', path: '/freight/scenario' },
   { I: Database, label: 'Data registry', path: '/data' },
-  { I: LineChart, label: 'Analytics', path: null },
-  { I: Share2, label: 'Flows', path: null },
-  { I: BarChart3, label: 'Reports', path: null },
-  { I: FileText, label: 'Docs', path: null },
-  { I: Settings, label: 'Settings', path: null },
+  { I: LineChart, label: 'Freight', path: '/freight' },
+  { I: Share2, label: 'Twin', path: '/twin' },
+  { I: BarChart3, label: 'Agents', path: '/agents' },
+  { I: FileText, label: 'Data', path: '/data' },
+  { I: Settings, label: 'Home', path: '/' },
 ];
 
 export const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
@@ -139,7 +139,11 @@ const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railO
           className="hidden md:flex w-9 h-9 rounded-xl items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
           <PanelLeft className="w-5 h-5" strokeWidth={1.8} />
         </button>
-        <button onClick={() => navigate('/platform')} className="flex items-center gap-2.5 shrink-0">
+        <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Go back" title="Back"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
+          <ArrowLeft className="w-5 h-5" strokeWidth={1.9} />
+        </button>
+        <button onClick={() => navigate('/')} title="Home" className="flex items-center gap-2.5 shrink-0">
           <img src="/digifi_icon.png" alt="digiFi" className="w-8 h-8 object-contain" />
           <span className="text-[1.1rem] font-extrabold tracking-tight text-[#172033]">digiFi AI</span>
         </button>
