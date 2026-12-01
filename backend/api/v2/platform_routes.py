@@ -7,12 +7,20 @@ from sqlalchemy import text
 
 from config import get_settings
 from database import engine
+from data_registry.registry import seed_if_empty, list_datasets, summary
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 router = APIRouter(prefix="/api/v2/platform", tags=["Platform"])
 
 VERSION = "0.2.0"
+
+
+@router.get("/datasets")
+async def datasets():
+    """The official India freight data-source register (T7). All 'Registered' until ingested."""
+    seed_if_empty()
+    return {"summary": summary(), "datasets": list_datasets()}
 
 
 @router.get("/health")
