@@ -1,11 +1,14 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ChevronDown, ArrowRight, Menu, X, TrendingUp, Layers, BarChart3, Leaf, Truck,
   Activity, TriangleAlert, SlidersHorizontal, Rocket, Database, ShieldCheck, Box,
   TrainFront, Target, FileText, Bot, MapPin, GitBranch, CheckCircle2, Play,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const GRAD = 'linear-gradient(110deg, #6425F5 0%, #315CEB 58%, #06B6D4 100%)';
 const APP = '/platform';
@@ -82,7 +85,6 @@ const Nav: React.FC = () => {
 
 /* ------------------------------------------------ Platform illustration -- */
 const PlatformStack: React.FC = () => {
-  const reduce = useReducedMotion();
   return (
     <div className="relative flex flex-col items-center justify-center select-none" style={{ perspective: 1000 }}>
       {/* glowing rings */}
@@ -94,14 +96,12 @@ const PlatformStack: React.FC = () => {
         ))}
       </svg>
 
-      {/* floating logo tile */}
-      <motion.div
-        animate={reduce ? {} : { y: [0, -10, 0] }}
-        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        className="relative z-20 w-24 h-24 rounded-[22px] bg-white flex items-center justify-center mb-[-18px]"
+      {/* floating logo tile (GSAP float applied from the page context) */}
+      <div
+        className="hero-logo-tile relative z-20 w-24 h-24 rounded-[22px] bg-white flex items-center justify-center mb-[-18px]"
         style={{ boxShadow: '0 18px 40px rgba(100,37,245,0.30)', border: '1px solid #EAE7F2' }}>
         <img src="/digifi_icon.png" alt="Digifi AI" className="w-14 h-14 object-contain" />
-      </motion.div>
+      </div>
 
       {/* platform dais */}
       <div className="relative z-10 w-[420px] max-w-full rounded-[28px] px-6 pt-8 pb-6 text-white"
@@ -156,10 +156,10 @@ const SectionHead: React.FC<{ eyebrow: string; title: string; sub?: string }> = 
   </div>
 );
 
-const Reveal: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 0 }) => (
-  <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.5, delay }}>
-    {children}
-  </motion.div>
+// Reveal-on-scroll: marked with data-reveal; the page-level GSAP context picks
+// these up with a single ScrollTrigger.batch (staggered fade + rise).
+const Reveal: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children }) => (
+  <div data-reveal>{children}</div>
 );
 
 const Pillars: React.FC<{ title: string; points: string[]; icon: React.ReactNode; onCta?: () => void; cta?: string }> = ({ title, points, icon, onCta, cta }) => (
@@ -175,8 +175,51 @@ const Pillars: React.FC<{ title: string; points: string[]; icon: React.ReactNode
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const root = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+      mm.add(
+        { reduce: '(prefers-reduced-motion: reduce)', normal: '(prefers-reduced-motion: no-preference)' },
+        (c) => {
+          const reduce = c.conditions!.reduce;
+          const reveals = gsap.utils.toArray<HTMLElement>('[data-reveal]');
+
+          if (reduce) {
+            gsap.set('.hero-badge, .hero-title, .hero-sub, .hero-col-l, .hero-center, .hero-col-r, .hero-outcome', { autoAlpha: 1, clearProps: 'transform' });
+            gsap.set(reveals, { autoAlpha: 1 });
+            return;
+          }
+
+          // Hero intro — one orchestrated timeline (gsap-core: prefer timelines over delay chains).
+          gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.7 } })
+            .from('.hero-badge', { autoAlpha: 0, y: 16 })
+            .from('.hero-title', { autoAlpha: 0, y: 26 }, '-=0.45')
+            .from('.hero-sub', { autoAlpha: 0, y: 18 }, '-=0.5')
+            .from('.hero-col-l', { autoAlpha: 0, x: -40 }, '-=0.3')
+            .from('.hero-center', { autoAlpha: 0, scale: 0.9, ease: 'back.out(1.5)' }, '<0.1')
+            .from('.hero-col-r', { autoAlpha: 0, x: 40 }, '<')
+            .from('.hero-outcome', { autoAlpha: 0, y: 22 }, '-=0.3');
+
+          // Gentle continuous float on the logo tile (starts after the intro settles).
+          gsap.to('.hero-logo-tile', { y: -10, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.2 });
+
+          // Scroll reveals — hidden first (no flash), animated in on enter, staggered.
+          gsap.set(reveals, { autoAlpha: 0, y: 30 });
+          ScrollTrigger.batch(reveals, {
+            start: 'top 88%',
+            onEnter: (els) => gsap.to(els, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.09, overwrite: true }),
+          });
+          ScrollTrigger.refresh();
+        }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="min-h-screen overflow-x-hidden" style={{ background: 'linear-gradient(180deg, #F8F7FC 0%, #FFFFFF 40%)' }}>
+    <div ref={root} className="min-h-screen overflow-x-hidden" style={{ background: 'linear-gradient(180deg, #F8F7FC 0%, #FFFFFF 40%)' }}>
       <Nav />
 
       {/* ---------------------------------------------------------- Hero */}
@@ -184,44 +227,44 @@ export const LandingPage: React.FC = () => {
         {/* bg grid + dots */}
         <div className="absolute inset-0 pointer-events-none -z-10" aria-hidden
           style={{ backgroundImage: 'radial-gradient(#E6E2F5 1px, transparent 1px)', backgroundSize: '26px 26px', opacity: 0.5, maskImage: 'radial-gradient(ellipse at 50% 0%, black, transparent 75%)' }} />
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center">
-          <span className="inline-block px-4 py-2 rounded-full text-sm font-bold mb-6" style={{ background: '#fff', border: '1.5px solid #D9CEFB', color: '#4325C7' }}>Unified Freight Intelligence Platform</span>
-          <h1 className="text-[2.3rem] sm:text-[3rem] leading-[1.06] font-black text-[#17152B] tracking-tight">
+        <div className="text-center">
+          <span className="hero-badge inline-block px-4 py-2 rounded-full text-sm font-bold mb-6" style={{ background: '#fff', border: '1.5px solid #D9CEFB', color: '#4325C7' }}>Unified Freight Intelligence Platform</span>
+          <h1 className="hero-title text-[2.3rem] sm:text-[3rem] leading-[1.06] font-black text-[#17152B] tracking-tight">
             One Platform. Two Problems.<br />
             Complete <span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Freight Intelligence.</span>
           </h1>
-          <p className="mt-5 text-[#64748B] text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="hero-sub mt-5 text-[#64748B] text-lg max-w-2xl mx-auto leading-relaxed">
             From long-term network planning to real-time operations — a unified AI platform that models, simulates and optimises India's export freight.
           </p>
-        </motion.div>
+        </div>
 
         {/* 3-column composition */}
         <div className="grid lg:grid-cols-[1fr_auto_1fr] gap-8 items-center mt-14">
-          <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
+          <div className="hero-col-l">
             <ProblemCard side="L" n="Problem 1" badgeIcon={<TrendingUp className="w-6 h-6" />}
               title="Where should freight move and what infrastructure should India invest in?"
               features={[{ icon: <Layers className="w-5 h-5" />, t: 'Corridor & capacity planning' }, { icon: <BarChart3 className="w-5 h-5" />, t: 'Modal shift (road / rail / DFC)' }, { icon: <Leaf className="w-5 h-5" />, t: 'Cost, time and emissions impact' }]}
               cta="Explore Digifi Freight" onCta={() => navigate('/freight')} />
-          </motion.div>
+          </div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.25 }} className="hidden lg:block">
+          <div className="hero-center hidden lg:block">
             <PlatformStack />
-          </motion.div>
+          </div>
 
-          <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
+          <div className="hero-col-r">
             <ProblemCard side="R" n="Problem 2" badgeIcon={<Truck className="w-6 h-6" />}
               title="What is happening operationally, what could go wrong, and how to respond?"
               features={[{ icon: <Activity className="w-5 h-5" />, t: 'Port & terminal congestion' }, { icon: <TriangleAlert className="w-5 h-5" />, t: 'Disruption & delay scenarios' }, { icon: <SlidersHorizontal className="w-5 h-5" />, t: 'Real-time resource optimisation' }]}
               cta="Explore Digifi Twin" onCta={() => navigate('/twin')} />
-          </motion.div>
+          </div>
         </div>
 
         {/* mobile platform */}
         <div className="lg:hidden mt-10 flex justify-center"><PlatformStack /></div>
 
         {/* outcome bar */}
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-          className="mt-14 rounded-[26px] border border-[#EAE7F2] bg-white px-6 py-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4" style={{ boxShadow: '0 20px 50px rgba(23,21,43,0.06)' }}>
+        <div
+          className="hero-outcome mt-14 rounded-[26px] border border-[#EAE7F2] bg-white px-6 py-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4" style={{ boxShadow: '0 20px 50px rgba(23,21,43,0.06)' }}>
           <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-white text-sm font-bold" style={{ background: GRAD }}><Target className="w-4 h-4" /> Outcomes</span>
           {[{ i: <Rocket className="w-5 h-5" />, t: 'Higher export throughput' }, { i: <Database className="w-5 h-5" />, t: 'Lower logistics cost' }, { i: <Leaf className="w-5 h-5" style={{ color: '#16A36A' }} />, t: 'Lower emissions' }, { i: <ShieldCheck className="w-5 h-5" />, t: 'More resilient supply chains' }].map((o, i) => (
             <div key={o.t} className="flex items-center gap-2.5 text-[#334155] font-semibold">
@@ -229,7 +272,7 @@ export const LandingPage: React.FC = () => {
               <span className="text-[#6425F5]">{o.i}</span>{o.t}
             </div>
           ))}
-        </motion.div>
+        </div>
       </section>
 
       {/* ------------------------------------------- A: Two connected problems */}

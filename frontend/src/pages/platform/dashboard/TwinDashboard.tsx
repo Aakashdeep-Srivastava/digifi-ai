@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Container, CheckCircle2, Truck, AlertTriangle, Bot, CalendarClock, BarChart3,
-  Activity, Clock, TrainFront,
+  Activity, Clock, TrainFront, Check,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { ProductDashboard, DashboardConfig, KPI } from './ProductDashboard';
@@ -55,7 +55,7 @@ const LeftPanel: React.FC<{ live: any }> = ({ live }) => {
       {CONTROLS.map((c) => (
         <label key={c.label} className="flex items-center justify-between py-2 cursor-pointer">
           <span className="flex items-center gap-2.5 text-sm text-[#334155]">
-            <span className="w-4 h-4 rounded flex items-center justify-center text-[10px] text-white" style={{ background: '#5B3DF5' }}>✓</span>
+            <span className="w-4 h-4 rounded flex items-center justify-center text-white" style={{ background: '#5B3DF5' }}><Check className="w-2.5 h-2.5" strokeWidth={3.5} /></span>
             {c.label}
           </span>
           <span className="w-8 h-1 rounded-full" style={{ background: c.color }} />

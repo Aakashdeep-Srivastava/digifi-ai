@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
   ChevronDown, Compass, Send, ChevronUp, PanelLeft, PanelRightClose, PanelRightOpen, ArrowLeft,
+  Square, Box, Sparkles, Check,
 } from 'lucide-react';
 import { IndiaMap } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
@@ -100,7 +102,7 @@ const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items
           {items.map((it) => (
             <button key={it.label} onClick={() => { setOpen(false); it.onClick(); }}
               className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors flex items-center justify-between">
-              {it.label}{it.active && <span className="text-[#5B3DF5]">✓</span>}
+              {it.label}{it.active && <Check className="w-4 h-4 text-[#5B3DF5]" />}
             </button>
           ))}
         </div>
@@ -158,8 +160,8 @@ const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railO
         <Dropdown label={cfg.scenarioLabel} items={scenarioItems} />
         <button onClick={() => navigate(studio)} className="px-4 h-9 rounded-xl text-sm font-semibold hover:brightness-95 transition-all" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
         <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F5F9]">
-          <Pill active={mode === '2D'} onClick={() => setMode('2D')}>◱ 2D</Pill>
-          <Pill active={mode === '3D'} onClick={() => setMode('3D')}>◈ 3D</Pill>
+          <Pill active={mode === '2D'} onClick={() => setMode('2D')}><span className="inline-flex items-center gap-1.5"><Square className="w-3.5 h-3.5" /> 2D</span></Pill>
+          <Pill active={mode === '3D'} onClick={() => setMode('3D')}><span className="inline-flex items-center gap-1.5"><Box className="w-3.5 h-3.5" /> 3D</span></Pill>
         </div>
         <LayoutToggle value={orientation} onChange={setOrientation} />
       </div>
@@ -195,7 +197,7 @@ const IconRail: React.FC<{ open: boolean }> = ({ open }) => {
 };
 
 const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
-  <div className="p-4 rounded-2xl border border-[#E2E8F0] mb-3">
+  <div className="dash-agent p-4 rounded-2xl border border-[#E2E8F0] mb-3">
     <div className="flex items-start gap-3">
       <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><a.icon className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1">
@@ -248,7 +250,7 @@ const AgentPanel: React.FC<{ cfg: DashboardConfig; panelOpen: boolean; setPanelO
 
         <div className="mt-2 rounded-2xl border border-[#E2E8F0]">
           <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between px-4 py-3">
-            <span className="font-bold text-[#172033] flex items-center gap-2"><span className="text-[#5B3DF5]">◆</span> Agent Reasoning Trace <span className="text-[#94A3B8] font-medium text-xs">(Auditable)</span></span>
+            <span className="font-bold text-[#172033] flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#5B3DF5]" /> Agent Reasoning Trace <span className="text-[#94A3B8] font-medium text-xs">(Auditable)</span></span>
             {open ? <ChevronUp className="w-4 h-4 text-[#94A3B8]" /> : <ChevronDown className="w-4 h-4 text-[#94A3B8]" />}
           </button>
           {open && (
@@ -278,7 +280,7 @@ const AgentPanel: React.FC<{ cfg: DashboardConfig; panelOpen: boolean; setPanelO
 };
 
 export const KpiTile: React.FC<{ k: KPI }> = ({ k }) => (
-  <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white">
+  <div className="dash-kpi p-4 rounded-2xl border border-[#E2E8F0] bg-white">
     <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><k.icon className="w-5 h-5" /></div>
     <div className="text-[#64748B] text-xs font-medium mb-1">{k.label}</div>
     <div className="text-[#172033] text-xl font-extrabold">{k.value}</div>
@@ -291,8 +293,22 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
   const [railOpen, setRailOpen] = usePersistedState<boolean>('digifi:dash:rail', false);
   const [agentOpen, setAgentOpen] = usePersistedState<boolean>('digifi:dash:agents', true);
   const vertical = orientation === 'vertical';
+  const root = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+      mm.add({ reduce: '(prefers-reduced-motion: reduce)', normal: '(prefers-reduced-motion: no-preference)' }, (c) => {
+        if (c.conditions!.reduce) return;
+        gsap.from('.dash-kpi', { autoAlpha: 0, y: 14, duration: 0.5, ease: 'power3.out', stagger: 0.06, delay: 0.1 });
+        gsap.from('.dash-agent', { autoAlpha: 0, x: 18, duration: 0.5, ease: 'power3.out', stagger: 0.08, delay: 0.15 });
+      });
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="h-screen flex flex-col" style={{ background: '#F8FAFC' }}>
+    <div ref={root} className="h-screen flex flex-col" style={{ background: '#F8FAFC' }}>
       <TopBar cfg={cfg} orientation={orientation} setOrientation={setOrientation} railOpen={railOpen} setRailOpen={setRailOpen} />
       <div className="flex flex-1 min-h-0">
         <IconRail open={railOpen} />

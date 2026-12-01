@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
+import gsap from 'gsap';
 import { ComposableMap, Geographies, Geography, Marker, Line, ZoomableGroup } from 'react-simple-maps';
 import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers, Ship, Package } from 'lucide-react';
 
@@ -57,7 +58,7 @@ const NodeMarker: React.FC<{ n: Node }> = ({ n }) => {
     <Marker coordinates={n.coords}>
       {major ? (
         <>
-          <circle r={11} fill="url(#nodeGrad)" stroke="#fff" strokeWidth={2} style={{ filter: 'drop-shadow(0 2px 4px rgba(16,24,40,0.25))' }} />
+          <circle className="map-node" r={11} fill="url(#nodeGrad)" stroke="#fff" strokeWidth={2} style={{ filter: 'drop-shadow(0 2px 4px rgba(16,24,40,0.25))' }} />
           {Icon && (
             <g transform="translate(-7,-7)">
               <Icon width={14} height={14} color="#fff" strokeWidth={2.2} />
@@ -96,11 +97,13 @@ const VehicleMarker: React.FC<{ v: Vehicle; i: number }> = ({ v, i }) => {
         <animate attributeName="r" values="9;20;9" dur="2.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
         <animate attributeName="opacity" values="0.55;0;0.55" dur="2.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
       </circle>
-      {/* vehicle pill */}
-      <g transform="translate(-13,-13)">
-        <rect x={0} y={0} width={26} height={26} rx={9} fill="#ffffff" stroke={v.color} strokeWidth={1.5}
-          style={{ filter: 'drop-shadow(0 3px 6px rgba(16,24,40,0.28))' }} />
-        <g transform="translate(5,5)"><Icon width={16} height={16} color={v.color} strokeWidth={2.1} /></g>
+      {/* vehicle pill — outer g carries the GSAP bob (no transform attr React would overwrite) */}
+      <g className="map-vehicle">
+        <g transform="translate(-13,-13)">
+          <rect x={0} y={0} width={26} height={26} rx={9} fill="#ffffff" stroke={v.color} strokeWidth={1.5}
+            style={{ filter: 'drop-shadow(0 3px 6px rgba(16,24,40,0.28))' }} />
+          <g transform="translate(5,5)"><Icon width={16} height={16} color={v.color} strokeWidth={2.1} /></g>
+        </g>
       </g>
     </Marker>
   );
@@ -108,8 +111,29 @@ const VehicleMarker: React.FC<{ v: Vehicle; i: number }> = ({ v, i }) => {
 
 export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: string }> = ({ variant = 'freight', corridorLabel = 'Mumbai – Delhi DFC' }) => {
   const [zoom, setZoom] = useState(1);
+  const root = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+      mm.add(
+        { reduce: '(prefers-reduced-motion: reduce)', normal: '(prefers-reduced-motion: no-preference)' },
+        (c) => {
+          if (c.conditions!.reduce) return;
+          // Nodes pop in on load.
+          gsap.from('.map-node', { scale: 0, transformOrigin: '50% 50%', duration: 0.5, ease: 'back.out(2)', stagger: 0.05, delay: 0.25 });
+          // Freight flows continuously along the corridor (dash offset loop — React never sets this).
+          gsap.to('.corridor-flow', { strokeDashoffset: -20, duration: 0.9, ease: 'none', repeat: -1 });
+          // Vehicles bob as if live.
+          gsap.to('.map-vehicle', { y: -3, duration: 1.5, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.25 });
+        }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="relative w-full h-full rounded-3xl overflow-hidden border border-[#E2E8F0]"
+    <div ref={root} className="relative w-full h-full rounded-3xl overflow-hidden border border-[#E2E8F0]"
       style={{ background: 'radial-gradient(900px 500px at 55% 30%, #F3F0FF, #F8FAFC 70%)' }}>
       <ComposableMap projection="geoMercator" projectionConfig={{ center: [80, 22.5], scale: 1050 }} style={{ width: '100%', height: '100%' }}>
         <defs>
@@ -138,7 +162,7 @@ export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: 
           {/* Main DFC corridor: glow + line + freight-flow dash */}
           <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={6} strokeLinecap="round" opacity={0.22} />
           <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={2.4} strokeLinecap="round" />
-          <Line coordinates={routePoints(CORRIDOR)} stroke="#EC4899" strokeWidth={1} strokeLinecap="round" strokeDasharray="4 4" />
+          <Line className="corridor-flow" coordinates={routePoints(CORRIDOR)} stroke="#EC4899" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="4 6" />
 
           {NODES.map((n) => <NodeMarker key={n.id} n={n} />)}
           {VEHICLES.map((v, i) => <VehicleMarker key={v.id} v={v} i={i} />)}

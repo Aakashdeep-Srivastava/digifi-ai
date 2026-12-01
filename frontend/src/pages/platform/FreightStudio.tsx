@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   MapPin, Ship, Building2, Search, Calendar, Layers, TrainFront, Truck, Waves,
   TriangleAlert, BarChart3, Leaf, Play, Loader2, ArrowRight, CheckCircle2, AlertCircle,
-  XCircle, Route, Package, SlidersHorizontal, Gauge, ChevronDown, PanelRightClose, PanelRightOpen,
+  XCircle, Route, Package, SlidersHorizontal, Gauge, ChevronDown, PanelRightClose, PanelRightOpen, Check,
 } from 'lucide-react';
 import { PlatformNav } from '../../components/platform/PlatformNav';
 import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
@@ -305,7 +305,7 @@ export const FreightStudio: React.FC = () => {
                     <button key={m.id} disabled={!pathOk && !on} onClick={() => toggleMode(m.id)}
                       className="flex items-center gap-2.5 px-4 h-[48px] rounded-xl border font-semibold transition-all disabled:opacity-45 disabled:cursor-not-allowed"
                       style={on ? { borderColor: '#5B3DF5', background: '#F3F0FF', color: '#4325C7' } : { borderColor: '#E2E8F0', background: '#fff', color: '#64748B' }}>
-                      <span className="w-5 h-5 rounded-md flex items-center justify-center text-[11px]" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on ? '✓' : ''}</span>
+                      <span className="w-5 h-5 rounded-md flex items-center justify-center" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                       <m.icon className="w-[18px] h-[18px]" /> {m.label}
                       {!pathOk && <span className="text-[10px] text-[#94A3B8]">no path</span>}
                     </button>

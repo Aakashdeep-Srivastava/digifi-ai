@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, Map, Container, Building2, Truck, TrainFront, TriangleAlert,
   Users, FileText, Anchor, MapPin, Calendar, Package, Boxes, Route as RouteIcon,
-  CalendarClock, Play, Loader2, ChevronRight, PanelLeft,
+  CalendarClock, Play, Loader2, ChevronRight, PanelLeft, Check,
 } from 'lucide-react';
 import { PlatformNav } from '../../components/platform/PlatformNav';
 import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
@@ -176,7 +176,7 @@ export const TwinStudio: React.FC = () => {
                           style={on ? { borderColor: '#5B3DF5', background: '#F7F5FF' } : { borderColor: '#E2E8F0', background: '#fff' }}>
                           <div className="flex items-start justify-between mb-2">
                             <w.icon className="w-6 h-6 text-[#5B3DF5]" strokeWidth={1.7} />
-                            <span className="w-5 h-5 rounded-md flex items-center justify-center text-[11px]" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on ? '✓' : ''}</span>
+                            <span className="w-5 h-5 rounded-md flex items-center justify-center text-[11px]" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                           </div>
                           <div className="font-semibold text-[#172033] text-[0.95rem] leading-snug">{w.title}</div>
                           <div className="text-[#94A3B8] text-xs mt-0.5">{w.hint}</div>
@@ -196,7 +196,7 @@ export const TwinStudio: React.FC = () => {
                       const on = objectives.includes(o.id);
                       return (
                         <button key={o.id} onClick={() => toggle(objectives, setObjectives, o.id)} className="w-full flex items-center gap-3 text-left">
-                          <span className="w-5 h-5 rounded-md flex items-center justify-center text-[11px] shrink-0" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on ? '✓' : ''}</span>
+                          <span className="w-5 h-5 rounded-md flex items-center justify-center text-[11px] shrink-0" style={on ? { background: '#5B3DF5', color: '#fff' } : { border: '1.5px solid #CBD5E1' }}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                           <span className="font-medium" style={{ color: on ? '#172033' : '#64748B' }}>{o.label}</span>
                         </button>
                       );
