@@ -58,7 +58,7 @@ const Nav: React.FC = () => {
         </button>
         <nav className="hidden lg:flex items-center gap-6">
           <Dropdown label="Products" items={[{ label: 'Digifi Freight — Strategic Model', onClick: go('/freight') }, { label: 'Digifi Twin — Operational Twin', onClick: go('/twin') }, { label: 'Platform overview', onClick: go('/platform') }]} />
-          <Dropdown label="Solutions" items={[{ label: 'Corridor & infrastructure planning', onClick: go('#freight') }, { label: 'Port evacuation & operations', onClick: go('#twin') }, { label: 'Shared intelligence core', onClick: go('#core') }]} />
+          <Dropdown label="Solutions" items={[{ label: 'Corridor & infrastructure planning', onClick: go('#freight') }, { label: 'Port evacuation & operations', onClick: go('#twin') }, { label: 'Shared core', onClick: go('#core') }]} />
           <button onClick={go('#core')} className="px-2 py-2 text-[15px] font-semibold text-[#334155] hover:text-[#17152B]">Research</button>
           <button onClick={go('#company')} className="px-2 py-2 text-[15px] font-semibold text-[#334155] hover:text-[#17152B]">Company</button>
         </nav>
@@ -230,11 +230,11 @@ export const LandingPage: React.FC = () => {
         <div className="text-center">
           <span className="hero-badge inline-block px-4 py-2 rounded-full text-sm font-bold mb-6" style={{ background: '#fff', border: '1.5px solid #D9CEFB', color: '#4325C7' }}>Unified Freight Intelligence Platform</span>
           <h1 className="hero-title text-[2.3rem] sm:text-[3rem] leading-[1.06] font-black text-[#17152B] tracking-tight">
-            One Platform. Two Problems.<br />
-            Complete <span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Freight Intelligence.</span>
+            One platform. Two problems.<br />
+            <span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Plan the network. Run the port.</span>
           </h1>
           <p className="hero-sub mt-5 text-[#64748B] text-lg max-w-2xl mx-auto leading-relaxed">
-            From long-term network planning to real-time operations — a unified AI platform that models, simulates and optimises India's export freight.
+            Digifi Freight models where India's export freight should move over the next decade. Digifi Twin decides what to do at the port in the next 72 hours.
           </p>
         </div>
 
@@ -287,9 +287,9 @@ export const LandingPage: React.FC = () => {
       {/* ------------------------------------------- B: Shared intelligence core */}
       <section id="core" className="py-20" style={{ background: '#F8F7FC' }}>
         <div className="max-w-[1200px] mx-auto px-6">
-          <Reveal><SectionHead eyebrow="One shared intelligence core" title="Built once, powering both products" /></Reveal>
+          <Reveal><SectionHead eyebrow="One shared core" title="Built once, used by both products" /></Reveal>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[{ i: <Database className="w-6 h-6" />, t: 'Shared data infrastructure' }, { i: <Bot className="w-6 h-6" />, t: 'AI agent orchestration' }, { i: <FileText className="w-6 h-6" />, t: 'Document intelligence' }, { i: <MapPin className="w-6 h-6" />, t: 'Geospatial intelligence' }, { i: <GitBranch className="w-6 h-6" />, t: 'Simulation infrastructure' }, { i: <CheckCircle2 className="w-6 h-6" />, t: 'Model validation' }, { i: <ShieldCheck className="w-6 h-6" />, t: 'Human approval' }, { i: <Box className="w-6 h-6" />, t: 'Unified platform APIs' }].map((c, i) => (
+            {[{ i: <Database className="w-6 h-6" />, t: 'Shared data layer' }, { i: <Bot className="w-6 h-6" />, t: 'Agent orchestration' }, { i: <FileText className="w-6 h-6" />, t: 'Document extraction' }, { i: <MapPin className="w-6 h-6" />, t: 'Maps & geocoding' }, { i: <GitBranch className="w-6 h-6" />, t: 'Simulation engine' }, { i: <CheckCircle2 className="w-6 h-6" />, t: 'Model validation' }, { i: <ShieldCheck className="w-6 h-6" />, t: 'Human approval' }, { i: <Box className="w-6 h-6" />, t: 'Platform APIs' }].map((c, i) => (
               <Reveal key={c.t} delay={i * 0.03}>
                 <div className="rounded-2xl border border-[#EAE7F2] bg-white p-6 h-full">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ background: '#EDE9FE', color: '#6425F5' }}>{c.i}</div>
@@ -328,8 +328,8 @@ export const LandingPage: React.FC = () => {
       <section id="company" className="max-w-[1100px] mx-auto px-6 py-20">
         <Reveal>
           <div className="rounded-[32px] p-10 sm:p-14 text-center text-white relative overflow-hidden" style={{ background: GRAD }}>
-            <h2 className="text-[2.2rem] sm:text-[2.8rem] font-black leading-tight mb-4">Build a Smarter Freight Network.</h2>
-            <p className="text-white/85 text-lg max-w-2xl mx-auto mb-8">Connect infrastructure planning with operational intelligence through one unified platform.</p>
+            <h2 className="text-[2.2rem] sm:text-[2.8rem] font-black leading-tight mb-4">Run a scenario on your corridor.</h2>
+            <p className="text-white/85 text-lg max-w-2xl mx-auto mb-8">Open the platform and model a freight corridor or a port evacuation. No sign-up.</p>
             <div className="flex flex-wrap justify-center gap-4">
               <a href={DEMO} className="px-7 h-13 inline-flex items-center rounded-xl bg-white text-[#4325C7] font-bold py-3.5">Book a Demo</a>
               <button onClick={() => navigate(APP)} className="px-7 h-13 inline-flex items-center gap-2 rounded-xl bg-white/15 border border-white/30 text-white font-bold py-3.5 backdrop-blur-sm">Launch Digifi AI <ArrowRight className="w-4 h-4" /></button>
