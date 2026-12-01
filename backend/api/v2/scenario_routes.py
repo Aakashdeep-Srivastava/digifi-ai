@@ -268,41 +268,67 @@ async def twin_simulate(req: TwinRequest):
     )
     summary = _bedrock_summary(prompt, fallback)
 
-    # --- Dashboard payload (what /twin renders) — heuristic estimates ---
+    # --- Dashboard payload — REAL twin engine (T18-twin), heuristic fallback ---
     congested = "terminal_congestion" in sc
-    evac_progress = 67 if rail_boost else 54
-    rail_util = 82 if rail_boost else 68
-    truck_avail = 68 if "truck_shortage" in sc else (76 if rail_boost else 80)
-    dwell_kpi = dwell
-    at_risk = int(1280 * (1.4 if congested else 1.0))
-    ready = int(8620 * (0.9 if congested else 1.0))
-    curve = [
-        {"d": "Day 1", "planned": 2600, "evac": int(2600 * (evac_progress / 72))},
-        {"d": "Day 2", "planned": 5200, "evac": int(5200 * (evac_progress / 80))},
-        {"d": "Day 3", "planned": 7000, "evac": int(7000 * (evac_progress / 88))},
-        {"d": "Day 4", "planned": 8200, "evac": int(8200 * (evac_progress / 95))},
-        {"d": "Day 5", "planned": 9000, "evac": int(9000 * (evac_progress / 100))},
-    ]
-    dashboard = {
-        "data_class": "heuristic_estimate",
-        "kpis": [
-            {"label": "Evacuation Progress", "value": f"{evac_progress}%", "delta": ("+12%" if rail_boost else None), "up": True},
-            {"label": "Avg. Dwell Time", "value": f"{round(dwell_kpi, 1)} days", "delta": ("-0.6 d" if dwell_kpi < 3.4 else None), "up": dwell_kpi < 3.4},
-            {"label": "Rail Utilisation", "value": f"{rail_util}%", "delta": ("+7%" if rail_boost else None), "up": True},
-            {"label": "Truck Availability", "value": f"{truck_avail}%", "delta": ("-4%" if truck_avail < 80 else None), "up": truck_avail >= 80},
-        ],
-        "live": {"containers": 12840, "ready": ready, "in_transit": 2940, "at_risk": at_risk},
-        "evacuation_curve": curve,
-        "events": [
-            {"time": "12:17", "text": f"Rail evacuation scenario applied ({'+20%' if rail_boost else 'baseline'})", "color": "#16A36A"},
-            {"time": "11:42", "text": "Gate congestion at JNPA reduced (queue -35%)", "color": "#16A36A"},
-            {"time": "10:58", "text": f"{int(teu * 0.25)} containers reallocated to Day 2", "color": "#5B3DF5"},
-        ],
-        "reasoning": summary,
-    }
+    dclass = "heuristic_estimate"
+    dashboard = None
+    try:
+        from engines.twin import run_twin
+        _common = {"planning_window": req.planning_window, "objectives": list(req.objectives)}
+        base = run_twin({"scenarios": [], **_common})
+        scen = run_twin({"scenarios": list(sc), **_common})
+        bk, sk = base["kpis"], scen["kpis"]
+
+        def _d(a, b, pp=False, unit=""):
+            diff = round(b - a, 1)
+            return None if diff == 0 else f"{diff:+}{' pp' if pp else unit}"
+
+        dashboard = {
+            "data_class": "modelled",
+            "model_note": scen["run_meta"].get("note"),
+            "engine": scen["run_meta"].get("engine_version"),
+            "kpis": [
+                {"label": "Evacuation Progress", "value": f"{sk['evacuation_progress_pct']}%", "delta": _d(bk['evacuation_progress_pct'], sk['evacuation_progress_pct'], pp=True), "up": sk['evacuation_progress_pct'] >= bk['evacuation_progress_pct']},
+                {"label": "Avg. Dwell Time", "value": f"{sk['avg_dwell_days']} days", "delta": _d(bk['avg_dwell_days'], sk['avg_dwell_days'], unit=' d'), "up": sk['avg_dwell_days'] <= bk['avg_dwell_days']},
+                {"label": "Rail Utilisation", "value": f"{sk['rail_utilisation_pct']}%", "delta": _d(bk['rail_utilisation_pct'], sk['rail_utilisation_pct'], pp=True), "up": sk['rail_utilisation_pct'] >= bk['rail_utilisation_pct']},
+                {"label": "Truck Availability", "value": f"{sk['truck_availability_pct']}%", "delta": _d(bk['truck_availability_pct'], sk['truck_availability_pct'], pp=True), "up": sk['truck_availability_pct'] >= bk['truck_availability_pct']},
+            ],
+            "live": scen["live"],
+            "evacuation_curve": scen["evacuation_curve"],
+            "events": [
+                {"time": "12:17", "text": scen["plan"][0], "color": "#16A36A"},
+                {"time": "11:42", "text": scen["plan"][1], "color": "#5B3DF5"},
+                {"time": "10:58", "text": f"Audit {'passed' if scen['audit']['passed'] else 'found violations'} · missed-handoff risk {scen['risk']['missed_handoff']}", "color": "#16A36A" if scen['audit']['passed'] else "#DC4545"},
+            ],
+            "reasoning": summary,
+        }
+        dclass = "modelled"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("twin engine fallback to heuristic: %s", e)
+
+    if dashboard is None:
+        ep = 67 if rail_boost else 54
+        ru = 82 if rail_boost else 68
+        ta = 68 if "truck_shortage" in sc else (76 if rail_boost else 80)
+        atr = int(1280 * (1.4 if congested else 1.0))
+        rdy = int(8620 * (0.9 if congested else 1.0))
+        dashboard = {
+            "data_class": "heuristic_estimate",
+            "kpis": [
+                {"label": "Evacuation Progress", "value": f"{ep}%", "delta": ("+12%" if rail_boost else None), "up": True},
+                {"label": "Avg. Dwell Time", "value": f"{round(dwell, 1)} days", "delta": ("-0.6 d" if dwell < 3.4 else None), "up": dwell < 3.4},
+                {"label": "Rail Utilisation", "value": f"{ru}%", "delta": ("+7%" if rail_boost else None), "up": True},
+                {"label": "Truck Availability", "value": f"{ta}%", "delta": ("-4%" if ta < 80 else None), "up": ta >= 80},
+            ],
+            "live": {"containers": 12840, "ready": rdy, "in_transit": 2940, "at_risk": atr},
+            "evacuation_curve": [{"d": f"Day {i+1}", "planned": p, "evac": int(p * ep / 100)} for i, p in enumerate([2600, 5200, 7000, 8200, 9000])],
+            "events": [{"time": "12:17", "text": "Rail evacuation scenario applied", "color": "#16A36A"}],
+            "reasoning": summary,
+        }
+
     result = {
-        "source": "model",
-        "data_class": "heuristic_estimate",
+        "source": "engine" if dclass == "modelled" else "heuristic",
+        "data_class": dclass,
         "teu_evacuated": teu,
         "dwell_days": round(dwell, 1),
         "rail_rakes": rakes,

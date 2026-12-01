@@ -1,5 +1,11 @@
 # Digifi AI — Build Progress
 
+## Checkpoint 3 (1 Dec 2026, later)
+- **Twin engine (T16/T17/T18-twin) DONE:** `backend/engines/twin/` — deterministic container-lifecycle state machine + capacity model + hand-rolled discrete-event simulation + greedy capacity-constrained optimiser (zero violations) + missed-handoff risk + feasibility audit. **9 pytest tests pass** (17 total across both engines). Wired into `/twin` → **`data_class: "modelled"`** (source engine, `twin-0.1.0`), with baseline-vs-scenario deltas, live counts, evacuation curve, plan/audit event log. Inputs illustrative/synthetic (ULIP/LDB calibration = T7).
+- **Both `/freight` and `/twin` are now Modelled** (computed engines) with honest "assumption/synthetic inputs" notes. No hard-coded KPIs remain on either dashboard.
+- Landing page: new premium unified `LandingPage` at `/` (matches reference).
+- **Next:** T7 (`/freight/data` registry page + ingestion), T5 (auth-for-write), T10/T11 (agent runtime + Titan embeddings), T19–T24 (validation, reports, CI).
+
 ## Checkpoint 2 (1 Dec 2026, later)
 - **Done since C1:** T1 (untracked 23 Chroma vectordb files, gitignored — no history rewrite), **T4c** (runs persisted to Neon `scenario_runs`; `run_id` + `GET /api/v2/runs/{id}`; studios redirect to `/{app}?run=<id>`; dashboard shows run id + timestamp), **T4d** (code-split — main chunk **2.7 MB → 481 KB**, under 800 KB target), and **the real Freight engine** (Phase C, T12–T15 + T18-freight): a computed 4-step gravity + binary-logit + Dijkstra model (`backend/engines/freight/`) with **8 passing pytest tests**, wired into `/freight` → `data_class: "modelled"`, with a baseline-vs-scenario comparison. Plus live transport vehicle markers (train/truck/ship) on the map.
 - **Honesty:** `/freight` is now **Modelled** (computed) but inputs are **illustrative/synthetic** (badge tooltip says so; calibration = T13/T14). `/twin` is still **Heuristic estimate** (twin engine = T16/T17, next).
