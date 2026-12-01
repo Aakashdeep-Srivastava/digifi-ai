@@ -136,11 +136,13 @@ export const TwinDashboard: React.FC = () => {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_BASE}/api/v2/twin/simulate`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DEFAULT_PAYLOAD),
-    })
-      .then((r) => r.json()).then((res) => setD(res.dashboard || null))
-      .catch(() => setD(null)).finally(() => setLoading(false));
+    const runParam = params.get('run');
+    const req = runParam
+      ? fetch(`${API_BASE}/api/v2/runs/${runParam}`).then((r) => (r.ok ? r.json() : null))
+      : fetch(`${API_BASE}/api/v2/twin/simulate`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DEFAULT_PAYLOAD),
+        }).then((r) => (r.ok ? r.json() : null));
+    req.then((res) => setD(res?.dashboard || null)).catch(() => setD(null)).finally(() => setLoading(false));
   }, [params]);
 
   const kpis = (d?.kpis || PLACEHOLDER_KPIS).map((k: any, i: number) => ({ ...k, icon: KPI_ICONS[i] }));
@@ -148,6 +150,8 @@ export const TwinDashboard: React.FC = () => {
     ...BASE,
     kpis,
     dataClass: d ? (d.data_class || 'heuristic_estimate') : 'illustrative',
+    runId: d?.run_id,
+    runAt: d?.created_at,
     cotText: d?.reasoning || 'Running the evacuation simulation for JNPA → Dadri over the 72-hour window…',
     leftPanel: <LeftPanel live={d?.live} />,
     bottomCharts: <Bottom d={d} loading={loading} />,

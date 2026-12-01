@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, Map, Container, Building2, Truck, TrainFront, TriangleAlert,
   Users, FileText, Anchor, MapPin, Calendar, Package, Boxes, Route as RouteIcon,
@@ -81,6 +82,7 @@ export const TwinStudio: React.FC = () => {
   const [objectives, setObjectives] = useState<string[]>(['max_teu', 'min_dwell']);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const navigate = useNavigate();
 
   const toggle = (arr: string[], set: (v: string[]) => void, id: string) =>
     set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
@@ -92,8 +94,11 @@ export const TwinStudio: React.FC = () => {
       const r = await fetch(`${API_BASE}/api/v2/twin/simulate`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      if (r.ok) setResult(await r.json());
-      else setResult(fallback(payload));
+      if (r.ok) {
+        const data = await r.json();
+        if (data?.run_id) { navigate(`/twin?run=${data.run_id}`); return; }
+        setResult(data);
+      } else { setResult(fallback(payload)); }
     } catch { setResult(fallback(payload)); }
     finally { setRunning(false); }
   };

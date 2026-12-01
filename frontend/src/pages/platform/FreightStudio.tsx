@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   MapPin, Ship, Building2, Share2, Calendar, Layers, TrainFront, Truck, Waves,
   TriangleAlert, BarChart3, Leaf, Play, Loader2, ArrowRight,
@@ -64,6 +65,7 @@ export const FreightStudio: React.FC = () => {
   const [scenarios, setScenarios] = useState<string[]>(['rail_capacity']);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const navigate = useNavigate();
 
   const toggle = (arr: string[], set: (v: string[]) => void, id: string) =>
     set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
@@ -75,8 +77,14 @@ export const FreightStudio: React.FC = () => {
       const r = await fetch(`${API_BASE}/api/v2/freight/simulate`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      if (r.ok) setResult(await r.json());
-      else setResult({ error: 'Simulation service unavailable. Showing indicative baseline.', ...fallback(payload) });
+      if (r.ok) {
+        const data = await r.json();
+        // Persisted run → open the dashboard bound to this run id.
+        if (data?.run_id) { navigate(`/freight?run=${data.run_id}`); return; }
+        setResult(data);
+      } else {
+        setResult({ error: 'Simulation service unavailable. Showing indicative baseline.', ...fallback(payload) });
+      }
     } catch {
       setResult({ error: 'Backend unreachable. Showing indicative baseline.', ...fallback(payload) });
     } finally { setRunning(false); }

@@ -53,6 +53,8 @@ export type DashboardConfig = {
   mapVariant: 'freight' | 'twin';
   corridorLabel: string;
   dataClass?: string;
+  runId?: string;
+  runAt?: string;
   leftPanel: React.ReactNode;
   bottomCharts: React.ReactNode;
 };
@@ -210,9 +212,17 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
           </div>
           <div className="px-5 pb-6 grid grid-cols-1 xl:grid-cols-3 gap-5">
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
-              <div className="flex items-center justify-between mb-4 gap-2">
+              <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
                 <span className="font-bold text-[#172033]">{cfg.product === 'Twin' ? 'Key Operational KPIs' : 'Key Model Results (2030)'}</span>
-                <DataClassBadge dataClass={cfg.dataClass} />
+                <div className="flex items-center gap-2">
+                  {cfg.runId && (
+                    <span className="text-[11px] text-[#94A3B8]" title={`Run ${cfg.runId}`}>
+                      run <span className="font-mono text-[#64748B]">{cfg.runId.slice(0, 8)}</span>
+                      {cfg.runAt ? ` · ${new Date(cfg.runAt).toLocaleString()}` : ''}
+                    </span>
+                  )}
+                  <DataClassBadge dataClass={cfg.dataClass} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">{cfg.kpis.map((k) => <KpiTile key={k.label} k={k} />)}</div>
             </div>

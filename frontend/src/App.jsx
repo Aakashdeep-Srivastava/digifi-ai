@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
@@ -11,23 +11,29 @@ import {
   UserButton
 } from '@clerk/clerk-react';
 import './App.css';
-import { DemoPage } from './pages/DemoPage';
-import { PaymentPage } from './pages/PaymentPage';
-import { PortSelectionPage } from './pages/PortSelectionPage';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { PaymentPage } from './pages/PaymentPage';   // landing — keep eager
 import { CommonHeader } from './components/CommonHeader';
 import { HeaderProvider } from './context/HeaderContext';
 
-import { SignInPage } from './pages/SignInPage';
-import { AdminPage } from './pages/AdminPage';
-import { UsersHome } from './pages/UsersHome';
+// T4d — code-split: lazy-load heavy routes (deck.gl/three.js demo, admin, platform)
+const named = (p, key) => lazy(() => p().then((m) => ({ default: m[key] })));
+const DemoPage = named(() => import('./pages/DemoPage'), 'DemoPage');
+const PortSelectionPage = named(() => import('./pages/PortSelectionPage'), 'PortSelectionPage');
+const AdminDashboard = named(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard');
+const SignInPage = named(() => import('./pages/SignInPage'), 'SignInPage');
+const AdminPage = named(() => import('./pages/AdminPage'), 'AdminPage');
+const UsersHome = named(() => import('./pages/UsersHome'), 'UsersHome');
+const PlatformHome = named(() => import('./pages/platform/PlatformHome'), 'PlatformHome');
+const DataPage = named(() => import('./pages/platform/PlatformHome'), 'DataPage');
+const AgentsPage = named(() => import('./pages/platform/PlatformHome'), 'AgentsPage');
+const FreightStudio = named(() => import('./pages/platform/FreightStudio'), 'FreightStudio');
+const TwinStudio = named(() => import('./pages/platform/TwinStudio'), 'TwinStudio');
+const FreightDashboard = named(() => import('./pages/platform/dashboard/FreightDashboard'), 'FreightDashboard');
+const TwinDashboard = named(() => import('./pages/platform/dashboard/TwinDashboard'), 'TwinDashboard');
 
-// Digifi platform (India export freight) — Twin + Freight dashboards + scenario studios
-import { PlatformHome, DataPage, AgentsPage } from './pages/platform/PlatformHome';
-import { FreightStudio } from './pages/platform/FreightStudio';
-import { TwinStudio } from './pages/platform/TwinStudio';
-import { FreightDashboard } from './pages/platform/dashboard/FreightDashboard';
-import { TwinDashboard } from './pages/platform/dashboard/TwinDashboard';
+const RouteFallback = () => (
+  <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>Loading…</div>
+);
 
 const PLATFORM_PATHS = ['/platform', '/twin', '/freight', '/data', '/agents'];
 
@@ -66,6 +72,7 @@ function App() {
           <BrowserRouter>
             <ConditionalHeader />
             <RouteTracker />
+            <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Navigate to="/pay" replace />} />
               <Route path="/pay" element={<PaymentPage />} />
@@ -105,6 +112,7 @@ function App() {
                 }
               />
             </Routes>
+            </Suspense>
           </BrowserRouter>
       </HeaderProvider>
     </ConfigProvider>

@@ -21,6 +21,55 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 router = APIRouter(prefix="/api/v2", tags=["Scenario Studio"])
 
+# --- Run persistence (T4c): store each scenario run in Neon ---
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, DateTime, JSON
+from fastapi import HTTPException
+from database import Base, SessionLocal
+
+
+class ScenarioRun(Base):
+    __tablename__ = "scenario_runs"
+    id = Column(String(32), primary_key=True)
+    app = Column(String(16), index=True)
+    spec = Column(JSON)
+    result = Column(JSON)
+    created_at = Column(DateTime(timezone=True))
+
+
+def _persist(app: str, spec: dict, result: dict) -> dict:
+    """Attach run_id + created_at to the result and store it (best-effort)."""
+    result["run_id"] = uuid.uuid4().hex[:16]
+    result["created_at"] = datetime.now(timezone.utc).isoformat()
+    try:
+        db = SessionLocal()
+        db.add(ScenarioRun(id=result["run_id"], app=app, spec=spec,
+                           result=result, created_at=datetime.now(timezone.utc)))
+        db.commit()
+        db.close()
+    except Exception as e:  # noqa: BLE001
+        logger.warning("persist run failed: %s", e)
+    # mirror ids into the dashboard block so the UI can show them
+    if isinstance(result.get("dashboard"), dict):
+        result["dashboard"]["run_id"] = result["run_id"]
+        result["dashboard"]["created_at"] = result["created_at"]
+    return result
+
+
+@router.get("/runs/{run_id}")
+async def get_run(run_id: str):
+    try:
+        db = SessionLocal()
+        row = db.query(ScenarioRun).filter(ScenarioRun.id == run_id).first()
+        db.close()
+    except Exception as e:  # noqa: BLE001
+        logger.warning("get_run failed: %s", e)
+        row = None
+    if not row:
+        raise HTTPException(status_code=404, detail="run not found")
+    return row.result
+
 
 # ---------------------------------------------------------------- Bedrock summary
 def _bedrock_summary(prompt: str, fallback: str) -> str:
@@ -97,37 +146,63 @@ async def freight_simulate(req: FreightRequest):
     )
     summary = _bedrock_summary(prompt, fallback)
 
-    # --- Dashboard payload (what /freight renders) — heuristic estimates ---
-    if rail_push or "demand" in sc:
-        total_f, rail_s, road_s, emis = 268.4, 42.3, 52.1, 61.8
-    else:
-        total_f, rail_s, road_s, emis = 226.3, 33.6, 60.8, 71.0
-    dashboard = {
-        "data_class": "heuristic_estimate",
-        "kpis": [
-            {"label": "Total Freight", "value": f"{total_f} MT", "delta": ("+18.6%" if total_f > 226.3 else None), "up": True},
-            {"label": "Rail Share", "value": f"{rail_s}%", "delta": (f"+{round(rail_s - 33.6, 1)} pp" if rail_s > 33.6 else None), "up": True},
-            {"label": "Road Share", "value": f"{road_s}%", "delta": (f"{round(road_s - 60.8, 1)} pp" if road_s != 60.8 else None), "up": road_s < 60.8},
-            {"label": "Emissions", "value": f"{emis} MtCO₂e", "delta": ("-12.9%" if emis < 71 else None), "up": emis < 71},
-        ],
-        "od_top": [
-            {"label": "Mumbai → Delhi/NCR", "mt": 34.8, "pct": 100},
-            {"label": "JNPA → Dadri", "mt": 28.1, "pct": 81},
-            {"label": "Mumbai → Jaipur", "mt": 12.6, "pct": 36},
-            {"label": "Mumbai → Indore", "mt": 10.2, "pct": 29},
-            {"label": "Others", "mt": 18.4, "pct": 53},
-        ],
-        "comparison": [
-            ["Total Freight (MT)", "226.3", f"{total_f}", "+18.6%"],
-            ["Rail Share", "33.6%", f"{rail_s}%", f"+{round(rail_s - 33.6, 1)} pp"],
-            ["Logistics Cost (₹/tonne)", "1,820", "1,560", "-14.3%"],
-            ["CO₂ Emissions (Mt)", "71.0", f"{emis}", "-12.9%"],
-        ],
-        "reasoning": summary,
-    }
-    return {
-        "source": "model",
-        "data_class": "heuristic_estimate",
+    # --- Dashboard payload — REAL freight engine (T18), heuristic as fallback ---
+    dclass = "heuristic_estimate"
+    dashboard = None
+    try:
+        from engines.freight import run_freight
+        base = run_freight({"scenarios": []})
+        scen = run_freight({"scenarios": list(sc)})
+        bk, sk = base["kpis"], scen["kpis"]
+
+        def _pct(a, b):
+            return (f"{round((b - a) / a * 100, 1):+}%" if a else None)
+
+        dashboard = {
+            "data_class": "modelled",
+            "model_note": scen["run_meta"].get("note"),
+            "engine": scen["run_meta"].get("engine_version"),
+            "kpis": [
+                {"label": "Total Freight", "value": f"{sk['total_freight_mt']} MT", "delta": _pct(bk['total_freight_mt'], sk['total_freight_mt']), "up": sk['total_freight_mt'] >= bk['total_freight_mt']},
+                {"label": "Rail Share", "value": f"{sk['rail_share_pct']}%", "delta": f"{round(sk['rail_share_pct'] - bk['rail_share_pct'], 1):+} pp", "up": sk['rail_share_pct'] >= bk['rail_share_pct']},
+                {"label": "Road Share", "value": f"{sk['road_share_pct']}%", "delta": f"{round(sk['road_share_pct'] - bk['road_share_pct'], 1):+} pp", "up": sk['road_share_pct'] <= bk['road_share_pct']},
+                {"label": "Emissions", "value": f"{sk['emissions_mtco2e']} MtCO₂e", "delta": _pct(bk['emissions_mtco2e'], sk['emissions_mtco2e']), "up": sk['emissions_mtco2e'] <= bk['emissions_mtco2e']},
+            ],
+            "od_top": scen["od_top"],
+            "comparison": [
+                ["Total Freight (MT)", f"{bk['total_freight_mt']}", f"{sk['total_freight_mt']}", _pct(bk['total_freight_mt'], sk['total_freight_mt'])],
+                ["Rail Share", f"{bk['rail_share_pct']}%", f"{sk['rail_share_pct']}%", f"{round(sk['rail_share_pct'] - bk['rail_share_pct'], 1):+} pp"],
+                ["Road Share", f"{bk['road_share_pct']}%", f"{sk['road_share_pct']}%", f"{round(sk['road_share_pct'] - bk['road_share_pct'], 1):+} pp"],
+                ["CO₂ Emissions (Mt)", f"{bk['emissions_mtco2e']}", f"{sk['emissions_mtco2e']}", _pct(bk['emissions_mtco2e'], sk['emissions_mtco2e'])],
+            ],
+            "reasoning": summary,
+        }
+        dclass = "modelled"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("freight engine fallback to heuristic: %s", e)
+
+    if dashboard is None:
+        tf, rs, rd, em = (268.4, 42.3, 52.1, 61.8) if (rail_push or "demand" in sc) else (226.3, 33.6, 60.8, 71.0)
+        dashboard = {
+            "data_class": "heuristic_estimate",
+            "kpis": [
+                {"label": "Total Freight", "value": f"{tf} MT", "delta": ("+18.6%" if tf > 226.3 else None), "up": True},
+                {"label": "Rail Share", "value": f"{rs}%", "delta": (f"+{round(rs - 33.6, 1)} pp" if rs > 33.6 else None), "up": True},
+                {"label": "Road Share", "value": f"{rd}%", "delta": None, "up": rd < 60.8},
+                {"label": "Emissions", "value": f"{em} MtCO₂e", "delta": ("-12.9%" if em < 71 else None), "up": em < 71},
+            ],
+            "od_top": [
+                {"label": "Mumbai → Delhi/NCR", "mt": 34.8, "pct": 100},
+                {"label": "JNPA → Dadri", "mt": 28.1, "pct": 81},
+                {"label": "Mumbai → Jaipur", "mt": 12.6, "pct": 36},
+            ],
+            "comparison": [["Total Freight (MT)", "226.3", f"{tf}", "+18.6%"], ["Rail Share", "33.6%", f"{rs}%", f"+{round(rs - 33.6, 1)} pp"]],
+            "reasoning": summary,
+        }
+
+    result = {
+        "source": "engine" if dclass == "modelled" else "heuristic",
+        "data_class": dclass,
         "demand_mtpa": demand,
         "mode_split": {"road": road, "rail": rail, "waterway": 8},
         "cost_per_teu_inr": int(cost),
@@ -137,6 +212,7 @@ async def freight_simulate(req: FreightRequest):
         "summary": summary,
         "dashboard": dashboard,
     }
+    return _persist("freight", req.model_dump(), result)
 
 
 # ----------------------------------------------------------------------- Twin
@@ -224,7 +300,7 @@ async def twin_simulate(req: TwinRequest):
         ],
         "reasoning": summary,
     }
-    return {
+    result = {
         "source": "model",
         "data_class": "heuristic_estimate",
         "teu_evacuated": teu,
@@ -238,3 +314,4 @@ async def twin_simulate(req: TwinRequest):
         "summary": summary,
         "dashboard": dashboard,
     }
+    return _persist("twin", req.model_dump(), result)

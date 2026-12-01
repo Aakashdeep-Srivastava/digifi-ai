@@ -296,3 +296,5 @@ site/
 .vercel
 **/__pycache__/
 scratchpad/
+backend/data/vectordb/
+backend/scripts/data/vectordb/

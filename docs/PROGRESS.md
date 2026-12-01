@@ -1,11 +1,14 @@
 # Digifi AI — Build Progress
 
-## Checkpoint (1 Dec 2026)
-- **Done:** D1–D6 (prior). Phase A: T0, T1b, T2, T3, T4, T4b. Docs: REUSE_MATRIX, DATA_SOURCES, THIRD_PARTY_PROVENANCE, smoke test.
-- **In progress:** T1 (gitleaks pending — needs human for any rotation), T1c (legacy flag).
-- **Next:** T4c (persist runs + `?run=`), T4d (code-split), T5/T5b (auth + wire controls), then Phase B (T6 Alembic, T7 data registry).
-- **Blocked / human:** see `docs/HUMAN_ACTIONS.md`.
+## Checkpoint 2 (1 Dec 2026, later)
+- **Done since C1:** T1 (untracked 23 Chroma vectordb files, gitignored — no history rewrite), **T4c** (runs persisted to Neon `scenario_runs`; `run_id` + `GET /api/v2/runs/{id}`; studios redirect to `/{app}?run=<id>`; dashboard shows run id + timestamp), **T4d** (code-split — main chunk **2.7 MB → 481 KB**, under 800 KB target), and **the real Freight engine** (Phase C, T12–T15 + T18-freight): a computed 4-step gravity + binary-logit + Dijkstra model (`backend/engines/freight/`) with **8 passing pytest tests**, wired into `/freight` → `data_class: "modelled"`, with a baseline-vs-scenario comparison. Plus live transport vehicle markers (train/truck/ship) on the map.
+- **Honesty:** `/freight` is now **Modelled** (computed) but inputs are **illustrative/synthetic** (badge tooltip says so; calibration = T13/T14). `/twin` is still **Heuristic estimate** (twin engine = T16/T17, next).
+- **Next:** T5/T5b (auth-for-write + wire Ask/Compare/Layers), Phase B T6 (Alembic), T7 (`/freight/data` registry page), T8 (jobs), then **Twin engine (T16/T17)**, T10/T11 (agent runtime + Titan embeddings), T19–T24.
+- **Human (parallel, non-blocking):** gitleaks + key rotation (HA-1), archive old repo (HA-2) — see `docs/HUMAN_ACTIONS.md`.
 - Smoke test: **ALL PASSED** on https://digifi-ai.vercel.app.
+
+## Checkpoint 1 (1 Dec 2026)
+- **Done:** D1–D6 (prior). Phase A: T0, T1b, T2, T3, T4, T4b. Docs: REUSE_MATRIX, DATA_SOURCES, THIRD_PARTY_PROVENANCE, smoke test.
 
 ---
 

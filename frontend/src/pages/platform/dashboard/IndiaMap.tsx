@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ComposableMap, Geographies, Geography, Marker, Line, ZoomableGroup } from 'react-simple-maps';
-import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers } from 'lucide-react';
+import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers, Ship, Package } from 'lucide-react';
 
 const GEO = '/geo-countries.json';
 
@@ -77,6 +77,35 @@ const NodeMarker: React.FC<{ n: Node }> = ({ n }) => {
 
 const routePoints = (ids: string[]): [number, number][] => ids.map((id) => byId(id).coords);
 
+// Live transport "vehicles" on the corridor (logistics-tracker / Uber style)
+type Vehicle = { id: string; coords: [number, number]; icon: React.ComponentType<any>; color: string };
+const VEHICLES: Vehicle[] = [
+  { id: 'ship', coords: [72.35, 19.35], icon: Ship, color: '#06B6D4' },      // EXIM vessel off JNPA
+  { id: 'train', coords: [74.2, 25.1], icon: TrainFront, color: '#5B3DF5' }, // rake on the Western DFC
+  { id: 'truck1', coords: [73.0, 21.0], icon: Truck, color: '#2563EB' },     // road leg, Surat–Vadodara
+  { id: 'truck2', coords: [76.7, 27.7], icon: Truck, color: '#EC4899' },     // last mile into NCR
+  { id: 'cargo', coords: [75.9, 26.0], icon: Package, color: '#E99A20' },    // container en route to Jaipur ICD
+];
+
+const VehicleMarker: React.FC<{ v: Vehicle; i: number }> = ({ v, i }) => {
+  const Icon = v.icon;
+  return (
+    <Marker coordinates={v.coords}>
+      {/* pulsing "live" ring (SMIL — reliable inside SVG) */}
+      <circle r={9} fill="none" stroke={v.color} strokeWidth={1.5} opacity={0.5}>
+        <animate attributeName="r" values="9;20;9" dur="2.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.55;0;0.55" dur="2.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+      </circle>
+      {/* vehicle pill */}
+      <g transform="translate(-13,-13)">
+        <rect x={0} y={0} width={26} height={26} rx={9} fill="#ffffff" stroke={v.color} strokeWidth={1.5}
+          style={{ filter: 'drop-shadow(0 3px 6px rgba(16,24,40,0.28))' }} />
+        <g transform="translate(5,5)"><Icon width={16} height={16} color={v.color} strokeWidth={2.1} /></g>
+      </g>
+    </Marker>
+  );
+};
+
 export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: string }> = ({ variant = 'freight', corridorLabel = 'Mumbai – Delhi DFC' }) => {
   const [zoom, setZoom] = useState(1);
   return (
@@ -112,6 +141,7 @@ export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: 
           <Line coordinates={routePoints(CORRIDOR)} stroke="#EC4899" strokeWidth={1} strokeLinecap="round" strokeDasharray="4 4" />
 
           {NODES.map((n) => <NodeMarker key={n.id} n={n} />)}
+          {VEHICLES.map((v, i) => <VehicleMarker key={v.id} v={v} i={i} />)}
         </ZoomableGroup>
       </ComposableMap>
 
