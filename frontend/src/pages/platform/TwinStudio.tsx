@@ -6,6 +6,7 @@ import {
   CalendarClock, Play, Loader2, ChevronRight,
 } from 'lucide-react';
 import { PlatformNav } from '../../components/platform/PlatformNav';
+import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
 
 const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -126,6 +127,8 @@ export const TwinStudio: React.FC = () => {
           <div className="flex items-center gap-2 text-sm font-semibold mb-2">
             <span style={{ color: '#5B3DF5' }}>DigiTwin</span><span className="text-[#CBD5E1]">/</span><span className="text-[#64748B]">{SIDEBAR.find(s => s.id === section)?.label}</span>
           </div>
+
+          <div className="mb-5"><ObservedBaseline product="twin" defaultOpen={false} /></div>
 
           {section !== 'scenario' ? (
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-12 text-center mt-4">

@@ -30,8 +30,8 @@ const PIPELINE = [
 const SetupRow: React.FC<{ icon: React.ReactNode; label: string; value: string }> = ({ icon, label, value }) => (
   <div className="mb-3.5">
     <div className="flex items-center gap-2 text-[#64748B] text-xs font-medium mb-1.5">{icon}{label}</div>
-    <div className="h-11 px-3 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-between text-[#172033] font-semibold text-sm">
-      {value}<span className="text-[#94A3B8]">▾</span>
+    <div className="h-11 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center text-[#172033] font-semibold text-sm">
+      {value}
     </div>
   </div>
 );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -12,22 +12,35 @@ const APP = '/platform';
 const DEMO = 'mailto:aakashdeep@xphoraai.com?subject=Digifi%20AI%20demo';
 
 /* ---------------------------------------------------------------- Nav ---- */
-const Dropdown: React.FC<{ label: string; items: { label: string; onClick: () => void }[] }> = ({ label, items }) => (
-  <div className="relative group">
-    <button className="flex items-center gap-1 px-2 py-2 text-[15px] font-semibold text-[#334155] hover:text-[#17152B] transition-colors">
-      {label} <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
-    </button>
-    <div className="absolute left-0 top-full pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
-      <div className="min-w-[220px] rounded-2xl border border-[#EAE7F2] bg-white p-2 shadow-xl">
-        {items.map((it) => (
-          <button key={it.label} onClick={it.onClick} className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors">
-            {it.label}
-          </button>
-        ))}
-      </div>
+const Dropdown: React.FC<{ label: string; items: { label: string; onClick: () => void }[] }> = ({ label, items }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex items-center gap-1 px-2 py-2 text-[15px] font-semibold text-[#334155] hover:text-[#17152B] transition-colors">
+        {label} <ChevronDown className={`w-4 h-4 text-[#94A3B8] transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full pt-2 z-50">
+          <div className="min-w-[240px] rounded-2xl border border-[#EAE7F2] bg-white p-2 shadow-xl">
+            {items.map((it) => (
+              <button key={it.label} onClick={() => { setOpen(false); it.onClick(); }}
+                className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors">
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 const Nav: React.FC = () => {
   const navigate = useNavigate();

@@ -18,8 +18,23 @@ import { HeaderProvider } from './context/HeaderContext';
 
 const OWN_NAV_PATHS = ['/', '/pay', '/platform', '/twin', '/freight', '/data', '/agents'];
 
-// T4d — code-split: lazy-load heavy routes (deck.gl/three.js demo, admin, platform)
-const named = (p, key) => lazy(() => p().then((m) => ({ default: m[key] })));
+// T4d — code-split: lazy-load heavy routes (deck.gl/three.js demo, admin, platform).
+// Guard against stale chunks after a redeploy: a failed dynamic import reloads once
+// to fetch the fresh build (throttled to avoid reload loops).
+const named = (p, key) => lazy(() =>
+  p()
+    .then((m) => ({ default: m[key] }))
+    .catch((err) => {
+      const K = 'digifi:chunkReloadAt';
+      const last = Number(sessionStorage.getItem(K) || 0);
+      if (Date.now() - last > 10000) {
+        sessionStorage.setItem(K, String(Date.now()));
+        window.location.reload();
+        return new Promise(() => {}); // hang until reload
+      }
+      throw err;
+    })
+);
 const DemoPage = named(() => import('./pages/DemoPage'), 'DemoPage');
 const PortSelectionPage = named(() => import('./pages/PortSelectionPage'), 'PortSelectionPage');
 const AdminDashboard = named(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard');

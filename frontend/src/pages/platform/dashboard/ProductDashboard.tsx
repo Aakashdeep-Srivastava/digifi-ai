@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { IndiaMap } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
+import { ObservedBaseline } from '../../../components/platform/ObservedBaseline';
 
 export const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -66,15 +67,51 @@ const Pill: React.FC<{ children: React.ReactNode; active?: boolean; onClick?: ()
   </button>
 );
 
-const Dropdown: React.FC<{ label: string }> = ({ label }) => (
-  <button className="flex items-center gap-2 px-3.5 h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-sm font-semibold">
-    {label} <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
-  </button>
-);
+type MenuItem = { label: string; onClick: () => void; active?: boolean };
+
+const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex items-center gap-2 px-3.5 h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-sm font-semibold hover:border-[#C7D2FE] transition-colors">
+        {label} <ChevronDown className={`w-4 h-4 text-[#94A3B8] transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full mt-2 min-w-[240px] rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl z-[60]">
+          {items.map((it) => (
+            <button key={it.label} onClick={() => { setOpen(false); it.onClick(); }}
+              className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors flex items-center justify-between">
+              {it.label}{it.active && <span className="text-[#5B3DF5]">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'2D' | '3D'>('2D');
+  const base = cfg.product === 'Twin' ? '/twin' : '/freight';
+  const studio = `${base}/scenario`;
+  const contextItems: MenuItem[] = [
+    { label: 'Freight — India Freight Corridor', onClick: () => navigate('/freight'), active: cfg.product === 'Freight' },
+    { label: 'Twin — JNPA Port Operations', onClick: () => navigate('/twin'), active: cfg.product === 'Twin' },
+    { label: 'Data Registry', onClick: () => navigate('/data') },
+  ];
+  const scenarioItems: MenuItem[] = [
+    { label: 'Open Scenario Studio…', onClick: () => navigate(studio) },
+    { label: 'Reset to baseline', onClick: () => navigate(base) },
+    { label: 'New scenario', onClick: () => navigate(studio) },
+  ];
   return (
     <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-50">
       <div className="flex items-center gap-4 min-w-0">
@@ -86,12 +123,12 @@ const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
           <span className="px-3.5 py-1.5 rounded-full text-sm font-bold text-white" style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB)' }}>{cfg.product}</span>
           <span className="text-[#64748B] text-sm font-semibold px-1 hidden md:inline">{cfg.subtitle}</span>
         </div>
-        <div className="hidden lg:block"><Dropdown label={cfg.contextLabel} /></div>
+        <div className="hidden lg:block"><Dropdown label={cfg.contextLabel} items={contextItems} /></div>
       </div>
 
       <div className="hidden xl:flex items-center gap-3">
-        <Dropdown label={cfg.scenarioLabel} />
-        <button className="px-4 h-9 rounded-xl text-sm font-semibold" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
+        <Dropdown label={cfg.scenarioLabel} items={scenarioItems} />
+        <button onClick={() => navigate(studio)} className="px-4 h-9 rounded-xl text-sm font-semibold hover:brightness-95 transition-all" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
         <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F5F9]">
           <Pill active={mode === '2D'} onClick={() => setMode('2D')}>◱ 2D</Pill>
           <Pill active={mode === '3D'} onClick={() => setMode('3D')}>◈ 3D</Pill>
@@ -230,6 +267,7 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
             </div>
             {cfg.bottomCharts}
           </div>
+          <div className="px-5 pb-6"><ObservedBaseline product={cfg.mapVariant} defaultOpen={false} /></div>
         </div>
         <AgentPanel cfg={cfg} />
       </div>

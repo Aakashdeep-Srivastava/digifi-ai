@@ -55,6 +55,13 @@ IPF_MAX_ITERS = 200       # assumption (illustrative) — calibrate in T13/T14 (
 IPF_TOLERANCE = 1e-10     # assumption (illustrative) — calibrate in T13/T14 (relative marginal convergence)
 
 # --- Mode choice (generalised cost + binary logit) -------------------------
+# NOTE: observed national modal unit costs are DPIIT–NCAER FY2023-24 — road ₹3.78,
+# rail ₹1.96, waterways ₹2.30 per tonne-km (shown, with provenance, in the Observed
+# Baseline panel). They are NOT plugged in here: they are national averages that
+# exclude rail first/last-mile, and dropping them into this uncalibrated corridor model
+# drives an unrealistic ~80% rail share. Calibration needs real route distances + OD
+# counts (seed dataset §19a / caveats) — tracked as T13/T14. Values below stay
+# illustrative so the model behaves sensibly until then.
 COST_PER_TKM_ROAD = 2.5   # assumption (illustrative) — calibrate in T13/T14 (INR per tonne-km)
 COST_PER_TKM_RAIL = 1.4   # assumption (illustrative) — calibrate in T13/T14 (INR per tonne-km)
 ROAD_SPEED_KMPH = 40.0    # assumption (illustrative) — calibrate in T13/T14

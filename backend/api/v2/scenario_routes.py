@@ -95,17 +95,253 @@ def _bedrock_summary(prompt: str, fallback: str) -> str:
 
 
 # -------------------------------------------------------------------- Freight
+# Richer Freight Model Input spec. Every new field is OPTIONAL so the legacy
+# payload {origin, destination, modes, horizon, scenarios} still validates.
+class FreightDemand(BaseModel):
+    commodity: Optional[str] = None
+    unit: str = "tonnes"                 # "tonnes" | "TEU"
+    annual_volume: Optional[float] = None  # user input — NEVER defaulted/fabricated
+    baseline_year: str = "2024-25"
+    growth_pct: Optional[float] = None     # annual demand growth assumption (%)
+    data_source: Optional[str] = None      # provenance (required to pass validation)
+    confidence: str = "assumed"            # observed | estimated | assumed
+
+
+class RoadConfig(BaseModel):
+    fleet_size: Optional[int] = None
+    vehicle_category: Optional[str] = None     # LCV | HCV | Multi-axle
+    payload_tonnes: Optional[float] = None
+    fuel_type: Optional[str] = None            # Diesel | CNG | EV
+    avg_speed_kmph: Optional[float] = None
+    utilisation_pct: Optional[float] = None
+    cost_per_km_inr: Optional[float] = None
+
+
+class RailConfig(BaseModel):
+    rake_capacity_teu: Optional[float] = None
+    num_rakes: Optional[int] = None
+    frequency_per_day: Optional[float] = None
+    network_capacity_pct: Optional[float] = None
+    terminal_handling_hrs: Optional[float] = None
+
+
+class WaterwayConfig(BaseModel):
+    waterway: Optional[str] = None             # e.g. NW-1
+    vessel_capacity_teu: Optional[float] = None
+    terminal_available: Optional[bool] = None
+    navigability: Optional[str] = None         # year-round | seasonal | constrained
+
+
+class ModelConfig(BaseModel):
+    baseline_year: str = "2024-25"
+    forecast_horizon: str = "2035"
+    generation_model: str = "econ-weighted"
+    distribution_model: str = "gravity-ipf"
+    mode_choice_model: str = "binary-logit"
+    assignment_method: str = "dijkstra-shortest-path"
+    calibration_dataset: Optional[str] = None  # none ingested yet → data gap
+    assumptions: Optional[str] = None
+
+
+class Interventions(BaseModel):
+    truck_fleet_delta_pct: Optional[float] = None
+    rail_capacity_delta_pct: Optional[float] = None
+    logistics_park_facility: Optional[str] = None     # facility id
+    disruption_link: Optional[str] = None             # "A|B" facility ids
+    commodity_demand_delta_pct: Optional[float] = None
+    evaluate_sustainability: bool = False
+
+
 class FreightRequest(BaseModel):
     origin: str = "Mumbai (JNPA)"
     destination: str = "Dadri (NCR)"
     modes: List[str] = Field(default_factory=lambda: ["rail"])
     horizon: str = "2030"
     scenarios: List[str] = Field(default_factory=list)
+    # richer studio inputs (all optional / back-compatible)
+    origin_id: Optional[str] = None
+    destination_id: Optional[str] = None
+    preset_id: Optional[str] = None
+    demand: Optional[FreightDemand] = None
+    road: Optional[RoadConfig] = None
+    rail: Optional[RailConfig] = None
+    waterway: Optional[WaterwayConfig] = None
+    model: Optional[ModelConfig] = None
+    interventions: Optional[Interventions] = None
+
+
+def _check(cid, label, status, detail=""):
+    return {"id": cid, "label": label, "status": status, "detail": detail}
+
+
+def _validate_freight(req: "FreightRequest") -> dict:
+    """Deterministic model-readiness checks. status ∈ pass|warn|fail.
+
+    ok == no fail. The studio keeps Run disabled until ok is True. Warnings do
+    NOT block (they flag assumed/estimated inputs honestly).
+    """
+    from data_registry.infrastructure import BY_ID, connectivity
+
+    checks = []
+    o_id = req.origin_id
+    d_id = req.destination_id
+    o, d = BY_ID.get(o_id or ""), BY_ID.get(d_id or "")
+
+    # 1 — valid origin & destination
+    if o and d and o_id != d_id:
+        checks.append(_check("endpoints", "Valid origin & destination",
+                             "pass", f"{o['name']} → {d['name']}"))
+    elif o_id and o_id == d_id:
+        checks.append(_check("endpoints", "Valid origin & destination",
+                             "fail", "Origin and destination are the same facility"))
+    else:
+        checks.append(_check("endpoints", "Valid origin & destination",
+                             "fail", "Select both an origin and destination facility from the registry"))
+
+    # 2 — connected multimodal network (on the selected modes)
+    conn = connectivity(o_id, d_id) if (o and d) else None
+    sel_modes = req.modes or []
+    if conn:
+        connected_sel = [m for m in sel_modes if conn["modes"].get(m, {}).get("connected")]
+        if connected_sel:
+            lens = ", ".join(f"{m} {conn['modes'][m]['length_km']:.0f} km" for m in connected_sel)
+            checks.append(_check("network", "Connected multimodal network", "pass",
+                                 f"Modelled path on: {lens}"))
+            unconnected = [m for m in sel_modes if m not in connected_sel]
+            if unconnected:
+                checks.append(_check("network_mode", "Selected mode connectivity", "warn",
+                                     f"No modelled {', '.join(unconnected)} path between these facilities"))
+        else:
+            checks.append(_check("network", "Connected multimodal network", "fail",
+                                 "No modelled path between these facilities on the selected mode(s)"))
+    else:
+        checks.append(_check("network", "Connected multimodal network", "fail",
+                             "Connectivity cannot be established until both facilities are selected"))
+
+    # 3 — mode configuration present
+    if sel_modes:
+        checks.append(_check("modes", "Transport mode selected", "pass", ", ".join(sel_modes)))
+    else:
+        checks.append(_check("modes", "Transport mode selected", "fail", "Select at least one transport mode"))
+
+    dem = req.demand
+    # 4 — freight volume & unit
+    if dem and dem.annual_volume and dem.annual_volume > 0 and dem.unit in ("tonnes", "TEU"):
+        checks.append(_check("volume", "Freight volume & unit", "pass",
+                             f"{dem.annual_volume:,.0f} {dem.unit}/yr"))
+    else:
+        checks.append(_check("volume", "Freight volume & unit", "fail",
+                             "Enter an annual freight volume and unit (tonnes or TEU)"))
+
+    # 5 — commodity mapping
+    if dem and dem.commodity:
+        checks.append(_check("commodity", "Commodity mapping", "pass", dem.commodity))
+    else:
+        checks.append(_check("commodity", "Commodity mapping", "fail", "Select a commodity"))
+
+    # 6 — dataset provenance
+    if dem and dem.data_source:
+        conf = dem.confidence or "assumed"
+        checks.append(_check("provenance", "Dataset provenance", "pass" if conf == "observed" else "warn",
+                             f"{dem.data_source} · {conf}"))
+    else:
+        checks.append(_check("provenance", "Dataset provenance", "fail",
+                             "State the demand data source and confidence"))
+
+    # 7 — capacity constraints (soft) — only when a mode needs them
+    if "rail" in sel_modes and (not req.rail or not req.rail.num_rakes):
+        checks.append(_check("rail_capacity", "Rail capacity configuration", "warn",
+                             "Rake count not set — using assumed rail capacity"))
+    if "road" in sel_modes and (not req.road or not req.road.fleet_size):
+        checks.append(_check("road_capacity", "Road fleet configuration", "warn",
+                             "Truck fleet not set — truck utilisation will be assumed"))
+
+    # 8 — calibration dataset (honest data gap — none ingested yet)
+    mdl = req.model
+    if not (mdl and mdl.calibration_dataset):
+        checks.append(_check("calibration", "Model calibration dataset", "warn",
+                             "No calibration dataset ingested — outputs are uncalibrated (synthetic parameters)"))
+
+    # 9 — scenario / intervention parameter validity
+    iv = req.interventions
+    if iv:
+        bad = []
+        if iv.logistics_park_facility and iv.logistics_park_facility not in BY_ID:
+            bad.append("logistics-park facility not in registry")
+        if iv.disruption_link and "|" not in (iv.disruption_link or ""):
+            bad.append("disruption link must name two facilities")
+        if bad:
+            checks.append(_check("interventions", "Scenario parameters valid", "fail", "; ".join(bad)))
+        else:
+            checks.append(_check("interventions", "Scenario parameters valid", "pass", ""))
+
+    ok = not any(c["status"] == "fail" for c in checks)
+    return {"ok": ok, "checks": checks, "connectivity": conn}
+
+
+@router.get("/freight/facilities")
+async def freight_facilities(q: str = "", type: str = ""):
+    """Searchable Indian freight infrastructure registry (reference data)."""
+    from data_registry.infrastructure import list_facilities, ENTITY_TYPES
+    items = list_facilities(q, type)
+    return {"count": len(items), "entity_types": ENTITY_TYPES, "facilities": items,
+            "data_class": "reference"}
+
+
+@router.get("/freight/presets")
+async def freight_presets():
+    """Five corridor presets (proposed study areas) with connectivity preview."""
+    from data_registry.infrastructure import presets_resolved
+    return {"presets": presets_resolved()}
+
+
+@router.post("/freight/validate")
+async def freight_validate(req: FreightRequest):
+    """Model-readiness validation. The studio gates Run on `ok`."""
+    return _validate_freight(req)
+
+
+@router.get("/freight/baseline")
+async def freight_baseline():
+    """Official observed freight baseline (JNPA / DFC / DPIIT / IR) with provenance."""
+    from data_registry.seed_india import freight_baseline as fb
+    return fb()
+
+
+@router.get("/twin/baseline")
+async def twin_baseline():
+    """Official observed twin baseline (JNPA / LDB dwell / terminals) with provenance."""
+    from data_registry.seed_india import twin_baseline as tb
+    return tb()
 
 
 @router.post("/freight/simulate")
 async def freight_simulate(req: FreightRequest):
+    # Gate ONLY the rich studio payload — the dashboard's minimal default payload
+    # (no demand / origin_id) stays back-compatible and renders the illustrative run.
+    validation = None
+    if req.demand is not None or req.origin_id:
+        validation = _validate_freight(req)
+        if not validation["ok"]:
+            # Honest data gap — no fabricated result is returned.
+            return {"ok": False, "data_class": "input_gap", "validation": validation,
+                    "message": "Resolve the flagged inputs before running the freight model."}
+
+    # Effective engine scenario set = legacy checkboxes + configurable interventions.
     sc = set(req.scenarios)
+    iv = req.interventions
+    if iv:
+        if iv.rail_capacity_delta_pct:
+            sc.add("rail_capacity")
+        if iv.logistics_park_facility:
+            sc.add("logistics_park")
+        if iv.disruption_link:
+            sc.add("disruption")
+        if iv.commodity_demand_delta_pct:
+            sc.add("demand")
+        if iv.evaluate_sustainability:
+            sc.add("sustainability")
+
     growth = {"2030": 1.0, "2035": 1.35, "2047": 2.1}.get(req.horizon, 1.0)
     demand_boost = 1.15 if "demand" in sc else 1.0
     demand = round(182.0 * growth * demand_boost / 1.8, 1)  # MTPA, corridor-scaled
@@ -149,6 +385,7 @@ async def freight_simulate(req: FreightRequest):
     # --- Dashboard payload — REAL freight engine (T18), heuristic as fallback ---
     dclass = "heuristic_estimate"
     dashboard = None
+    studio = None
     try:
         from engines.freight import run_freight
         base = run_freight({"scenarios": []})
@@ -157,6 +394,62 @@ async def freight_simulate(req: FreightRequest):
 
         def _pct(a, b):
             return (f"{round((b - a) / a * 100, 1):+}%" if a else None)
+
+        # ---- Studio enrichment (deterministic; computed from the engine + inputs) ----
+        waterway_share = 0.0
+        if req.waterway and "waterway" in (req.modes or []):
+            waterway_share = 8.0  # placeholder modal allowance — labelled assumed
+        road_share = max(sk["road_share_pct"] - waterway_share, 0.0)
+
+        # truck utilisation — only when the road fleet AND demand are configured.
+        truck_util = None
+        truck_basis = "Road fleet or demand not configured — truck utilisation not computed."
+        TRIPS_PER_TRUCK_YR = 300  # explicit illustrative assumption
+        rd_cfg, dem_cfg = req.road, req.demand
+        if rd_cfg and rd_cfg.fleet_size and rd_cfg.payload_tonnes and dem_cfg and dem_cfg.annual_volume:
+            vol_t = dem_cfg.annual_volume * (14.0 if dem_cfg.unit == "TEU" else 1.0)  # TEU→t factor: assumed
+            road_demand_t = vol_t * road_share / 100.0
+            capacity_t = rd_cfg.fleet_size * rd_cfg.payload_tonnes * TRIPS_PER_TRUCK_YR
+            if capacity_t > 0:
+                truck_util = round(road_demand_t / capacity_t * 100.0, 1)
+                teu_note = " (TEU→tonne factor 14 assumed)" if dem_cfg.unit == "TEU" else ""
+                truck_basis = (f"{rd_cfg.fleet_size} trucks × {rd_cfg.payload_tonnes} t × "
+                               f"{TRIPS_PER_TRUCK_YR} trips/yr (assumed){teu_note}")
+
+        # link utilisation — relative corridor load from the modelled OD assignment.
+        link_util = [{"link": o["label"], "utilisation_pct": o["pct"], "mt": o["mt"]}
+                     for o in scen["od_top"]]
+
+        studio = {
+            "data_class": "modelled",
+            "baseline_flow_mt": bk["total_freight_mt"],
+            "scenario_flow_mt": sk["total_freight_mt"],
+            "flow_delta_pct": _pct(bk["total_freight_mt"], sk["total_freight_mt"]),
+            "mode_share": {"road": round(road_share, 1), "rail": sk["rail_share_pct"],
+                           "waterway": round(waterway_share, 1)},
+            "truck_utilisation_pct": truck_util,
+            "truck_utilisation_basis": truck_basis,
+            "link_utilisation": link_util,
+            "transport_cost_per_teu_inr": int(cost),
+            "travel_time_days": round(transit, 1),
+            "emissions_mtco2e": sk["emissions_mtco2e"],
+            "emissions_delta_pct": _pct(bk["emissions_mtco2e"], sk["emissions_mtco2e"]),
+            "bottlenecks": bottlenecks,
+            "sensitivity": [
+                {"lever": "Rail share", "baseline": f"{bk['rail_share_pct']}%",
+                 "scenario": f"{sk['rail_share_pct']}%",
+                 "delta": f"{round(sk['rail_share_pct'] - bk['rail_share_pct'], 1):+} pp"},
+                {"lever": "Total flow", "baseline": f"{bk['total_freight_mt']} MT",
+                 "scenario": f"{sk['total_freight_mt']} MT",
+                 "delta": _pct(bk['total_freight_mt'], sk['total_freight_mt'])},
+                {"lever": "Emissions", "baseline": f"{bk['emissions_mtco2e']} Mt",
+                 "scenario": f"{sk['emissions_mtco2e']} Mt",
+                 "delta": _pct(bk['emissions_mtco2e'], sk['emissions_mtco2e'])},
+            ],
+            "uncertainty_note": ("Parameters are illustrative and uncalibrated (no observed OD/counts "
+                                 "ingested yet); treat magnitudes as directional, ±10–20%."),
+            "validation": validation,
+        }
 
         dashboard = {
             "data_class": "modelled",
@@ -201,6 +494,7 @@ async def freight_simulate(req: FreightRequest):
         }
 
     result = {
+        "ok": True,
         "source": "engine" if dclass == "modelled" else "heuristic",
         "data_class": dclass,
         "demand_mtpa": demand,
@@ -211,6 +505,8 @@ async def freight_simulate(req: FreightRequest):
         "bottlenecks": bottlenecks,
         "summary": summary,
         "dashboard": dashboard,
+        "studio": studio,
+        "validation": validation,
     }
     return _persist("freight", req.model_dump(), result)
 
