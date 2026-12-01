@@ -3,7 +3,7 @@
  * Provides functions to interact with the Market Sentinel geopolitical risk detection API
  */
 
-const MARKET_SENTINEL_BASE_URL = 'http://localhost:8000/api/v2/market-sentinel';
+const MARKET_SENTINEL_BASE_URL = '/api/v2/market-sentinel';
 
 // Response types
 export interface AffectedLane {

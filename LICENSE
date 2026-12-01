@@ -1,6 +1,13 @@
 MIT License
 
-Copyright (c) 2026 Xphora AI Technology Pvt Ltd
+Copyright (c) 2026 Xphora AI Technology Pvt Ltd (Digifi AI — new work)
+Copyright (c) 2026 Vector897 (upstream "Globot" project — portions reused under MIT)
+
+This product includes software originally developed in the upstream MIT-licensed
+"Globot" project. The notice above is retained to comply with the MIT License of
+that upstream work; see docs/THIRD_PARTY_PROVENANCE.md for the list of derived
+components. All new Digifi AI work is Copyright (c) 2026 Xphora AI Technology
+Pvt Ltd.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

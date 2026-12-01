@@ -1,13 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
   Bell, ChevronDown, Compass, Send, ChevronUp,
 } from 'lucide-react';
 import { IndiaMap } from './IndiaMap';
+import { DataClassBadge } from '../../../components/platform/DataClassBadge';
 
 export const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const RAIL_ICONS = [Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings];
+
+// Honest status chip (T2): polls platform health; shows Live / Heuristic / Offline.
+const HealthChip: React.FC = () => {
+  const [h, setH] = useState<{ status: string; data_mode?: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const ping = () => fetch(`${API_BASE}/api/v2/platform/health`)
+      .then((r) => r.json()).then((d) => alive && setH(d)).catch(() => alive && setH({ status: 'offline' }));
+    ping();
+    const t = setInterval(ping, 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  const offline = !h || h.status === 'offline';
+  const heuristic = h && h.status !== 'offline' && (h.data_mode === 'heuristic');
+  const color = offline ? '#DC4545' : heuristic ? '#E99A20' : '#16A36A';
+  const bg = offline ? '#FEE2E2' : heuristic ? '#FEF3E2' : '#DCFCE7';
+  const label = offline ? 'Backend offline' : heuristic ? 'Live · heuristic data' : 'System live';
+  return (
+    <span className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold" style={{ background: bg, color }}>
+      <span className="w-2 h-2 rounded-full" style={{ background: color }} /> {label}
+    </span>
+  );
+};
 
 export type AgentItem = { name: string; desc: string; status: 'RUNNING' | 'IDLE'; icon: React.ComponentType<any>; progress: number };
 export type KPI = { label: string; value: string; delta?: string; up?: boolean; icon: React.ComponentType<any> };
@@ -27,6 +52,7 @@ export type DashboardConfig = {
   kpis: KPI[];
   mapVariant: 'freight' | 'twin';
   corridorLabel: string;
+  dataClass?: string;
   leftPanel: React.ReactNode;
   bottomCharts: React.ReactNode;
 };
@@ -71,9 +97,7 @@ const TopBar: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold" style={{ background: '#DCFCE7', color: '#16A36A' }}>
-          <span className="w-2 h-2 rounded-full" style={{ background: '#16A36A' }} /> System Running
-        </span>
+        <HealthChip />
         <button className="relative text-[#64748B]"><Bell className="w-[22px] h-[22px]" strokeWidth={1.8} /><span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style={{ background: '#5B3DF5' }} /></button>
         <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND }}>AX</div>
       </div>
@@ -135,7 +159,7 @@ const AgentPanel: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
 
         <div className="mt-2 rounded-2xl border border-[#E2E8F0]">
           <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between px-4 py-3">
-            <span className="font-bold text-[#172033] flex items-center gap-2"><span className="text-[#5B3DF5]">◆</span> Chain-of-Thought <span className="text-[#94A3B8] font-medium text-xs">(Auditable)</span></span>
+            <span className="font-bold text-[#172033] flex items-center gap-2"><span className="text-[#5B3DF5]">◆</span> Agent Reasoning Trace <span className="text-[#94A3B8] font-medium text-xs">(Auditable)</span></span>
             {open ? <ChevronUp className="w-4 h-4 text-[#94A3B8]" /> : <ChevronDown className="w-4 h-4 text-[#94A3B8]" />}
           </button>
           {open && (
@@ -186,7 +210,10 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
           </div>
           <div className="px-5 pb-6 grid grid-cols-1 xl:grid-cols-3 gap-5">
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
-              <div className="font-bold text-[#172033] mb-4">{cfg.product === 'Twin' ? 'Key Operational KPIs' : 'Key Model Results (2030)'}</div>
+              <div className="flex items-center justify-between mb-4 gap-2">
+                <span className="font-bold text-[#172033]">{cfg.product === 'Twin' ? 'Key Operational KPIs' : 'Key Model Results (2030)'}</span>
+                <DataClassBadge dataClass={cfg.dataClass} />
+              </div>
               <div className="grid grid-cols-2 gap-3">{cfg.kpis.map((k) => <KpiTile key={k.label} k={k} />)}</div>
             </div>
             {cfg.bottomCharts}

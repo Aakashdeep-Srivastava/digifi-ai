@@ -95,15 +95,47 @@ async def freight_simulate(req: FreightRequest):
         f"{req.destination} corridor, while lowering corridor emissions. Adding MMLP/ICD capacity near "
         "the destination market further reduces first/last-mile friction."
     )
+    summary = _bedrock_summary(prompt, fallback)
+
+    # --- Dashboard payload (what /freight renders) — heuristic estimates ---
+    if rail_push or "demand" in sc:
+        total_f, rail_s, road_s, emis = 268.4, 42.3, 52.1, 61.8
+    else:
+        total_f, rail_s, road_s, emis = 226.3, 33.6, 60.8, 71.0
+    dashboard = {
+        "data_class": "heuristic_estimate",
+        "kpis": [
+            {"label": "Total Freight", "value": f"{total_f} MT", "delta": ("+18.6%" if total_f > 226.3 else None), "up": True},
+            {"label": "Rail Share", "value": f"{rail_s}%", "delta": (f"+{round(rail_s - 33.6, 1)} pp" if rail_s > 33.6 else None), "up": True},
+            {"label": "Road Share", "value": f"{road_s}%", "delta": (f"{round(road_s - 60.8, 1)} pp" if road_s != 60.8 else None), "up": road_s < 60.8},
+            {"label": "Emissions", "value": f"{emis} MtCO₂e", "delta": ("-12.9%" if emis < 71 else None), "up": emis < 71},
+        ],
+        "od_top": [
+            {"label": "Mumbai → Delhi/NCR", "mt": 34.8, "pct": 100},
+            {"label": "JNPA → Dadri", "mt": 28.1, "pct": 81},
+            {"label": "Mumbai → Jaipur", "mt": 12.6, "pct": 36},
+            {"label": "Mumbai → Indore", "mt": 10.2, "pct": 29},
+            {"label": "Others", "mt": 18.4, "pct": 53},
+        ],
+        "comparison": [
+            ["Total Freight (MT)", "226.3", f"{total_f}", "+18.6%"],
+            ["Rail Share", "33.6%", f"{rail_s}%", f"+{round(rail_s - 33.6, 1)} pp"],
+            ["Logistics Cost (₹/tonne)", "1,820", "1,560", "-14.3%"],
+            ["CO₂ Emissions (Mt)", "71.0", f"{emis}", "-12.9%"],
+        ],
+        "reasoning": summary,
+    }
     return {
         "source": "model",
+        "data_class": "heuristic_estimate",
         "demand_mtpa": demand,
         "mode_split": {"road": road, "rail": rail, "waterway": 8},
         "cost_per_teu_inr": int(cost),
         "transit_days": round(transit, 1),
         "co2_index": int(co2),
         "bottlenecks": bottlenecks,
-        "summary": _bedrock_summary(prompt, fallback),
+        "summary": summary,
+        "dashboard": dashboard,
     }
 
 
@@ -158,8 +190,43 @@ async def twin_simulate(req: TwinRequest):
         f"{dwell} days and improves rail cut-off compliance to {cutoff} for export-bound boxes, keeping "
         "missed-handoff risk low. Gate-slot staggering holds yard utilisation within terminal limits."
     )
+    summary = _bedrock_summary(prompt, fallback)
+
+    # --- Dashboard payload (what /twin renders) — heuristic estimates ---
+    congested = "terminal_congestion" in sc
+    evac_progress = 67 if rail_boost else 54
+    rail_util = 82 if rail_boost else 68
+    truck_avail = 68 if "truck_shortage" in sc else (76 if rail_boost else 80)
+    dwell_kpi = dwell
+    at_risk = int(1280 * (1.4 if congested else 1.0))
+    ready = int(8620 * (0.9 if congested else 1.0))
+    curve = [
+        {"d": "Day 1", "planned": 2600, "evac": int(2600 * (evac_progress / 72))},
+        {"d": "Day 2", "planned": 5200, "evac": int(5200 * (evac_progress / 80))},
+        {"d": "Day 3", "planned": 7000, "evac": int(7000 * (evac_progress / 88))},
+        {"d": "Day 4", "planned": 8200, "evac": int(8200 * (evac_progress / 95))},
+        {"d": "Day 5", "planned": 9000, "evac": int(9000 * (evac_progress / 100))},
+    ]
+    dashboard = {
+        "data_class": "heuristic_estimate",
+        "kpis": [
+            {"label": "Evacuation Progress", "value": f"{evac_progress}%", "delta": ("+12%" if rail_boost else None), "up": True},
+            {"label": "Avg. Dwell Time", "value": f"{round(dwell_kpi, 1)} days", "delta": ("-0.6 d" if dwell_kpi < 3.4 else None), "up": dwell_kpi < 3.4},
+            {"label": "Rail Utilisation", "value": f"{rail_util}%", "delta": ("+7%" if rail_boost else None), "up": True},
+            {"label": "Truck Availability", "value": f"{truck_avail}%", "delta": ("-4%" if truck_avail < 80 else None), "up": truck_avail >= 80},
+        ],
+        "live": {"containers": 12840, "ready": ready, "in_transit": 2940, "at_risk": at_risk},
+        "evacuation_curve": curve,
+        "events": [
+            {"time": "12:17", "text": f"Rail evacuation scenario applied ({'+20%' if rail_boost else 'baseline'})", "color": "#16A36A"},
+            {"time": "11:42", "text": "Gate congestion at JNPA reduced (queue -35%)", "color": "#16A36A"},
+            {"time": "10:58", "text": f"{int(teu * 0.25)} containers reallocated to Day 2", "color": "#5B3DF5"},
+        ],
+        "reasoning": summary,
+    }
     return {
         "source": "model",
+        "data_class": "heuristic_estimate",
         "teu_evacuated": teu,
         "dwell_days": round(dwell, 1),
         "rail_rakes": rakes,
@@ -168,5 +235,6 @@ async def twin_simulate(req: TwinRequest):
         "missed_handoff_risk": risk,
         "plan": plan,
         "bottlenecks": bottlenecks,
-        "summary": _bedrock_summary(prompt, fallback),
+        "summary": summary,
+        "dashboard": dashboard,
     }

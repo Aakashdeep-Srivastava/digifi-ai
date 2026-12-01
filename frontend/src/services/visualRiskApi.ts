@@ -3,7 +3,7 @@
  * Provides functions to interact with the Visual Risk Analysis backend API (Gemini Vision)
  */
 
-const VISUAL_RISK_BASE_URL = 'http://localhost:8000/api/v2/visual-risk';
+const VISUAL_RISK_BASE_URL = '/api/v2/visual-risk';
 
 // ========== Response Models ==========
 

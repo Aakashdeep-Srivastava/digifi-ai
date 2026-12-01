@@ -199,6 +199,13 @@ python -m compileall -q backend
 cd frontend && pnpm build
 ```
 
+## Acknowledgements
+
+Multi-agent orchestration, the reasoning UI, map components and document-intelligence
+patterns are adapted from an upstream MIT-licensed project. See
+[docs/THIRD_PARTY_PROVENANCE.md](docs/THIRD_PARTY_PROVENANCE.md) for the full list of
+derived components and the attribution retained under MIT.
+
 ## License
 
 digiFi is released under the [MIT License](LICENSE).

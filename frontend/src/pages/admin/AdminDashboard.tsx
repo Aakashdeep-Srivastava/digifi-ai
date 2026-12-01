@@ -70,14 +70,14 @@ export const AdminDashboard: React.FC = () => {
         const token = await getToken();
         
         // Fetch Customers
-        const custRes = await fetch('http://localhost:8000/api/customers', {
+        const custRes = await fetch('/api/customers', {
           headers: { Authorization: `Bearer ${token}` },
         });
         const custData = await custRes.json();
         setCustomers(custData.customers || []);
 
         // Fetch Stats
-        const statsRes = await fetch('http://localhost:8000/api/admin/stats', {
+        const statsRes = await fetch('/api/admin/stats', {
           headers: { Authorization: `Bearer ${token}` },
         });
         const statsData = await statsRes.json();

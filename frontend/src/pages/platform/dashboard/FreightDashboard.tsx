@@ -1,10 +1,23 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   MapPin, Calendar, Clock, Boxes, BarChart3, Share2, Layers, IndianRupee, Leaf, Truck,
   CheckCircle2, Loader2, Circle,
 } from 'lucide-react';
-import { ProductDashboard, DashboardConfig } from './ProductDashboard';
+import { ProductDashboard, DashboardConfig, KPI } from './ProductDashboard';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const KPI_ICONS = [Truck, Share2, Truck, Leaf];
+const DEFAULT_PAYLOAD = {
+  origin: 'Mumbai (JNPA)', destination: 'Dadri (NCR)',
+  modes: ['road', 'rail'], horizon: '2030', scenarios: ['rail_capacity', 'sustainability'],
+};
+const PLACEHOLDER_KPIS: KPI[] = [
+  { label: 'Total Freight', value: '—', icon: Truck },
+  { label: 'Rail Share', value: '—', icon: Share2 },
+  { label: 'Road Share', value: '—', icon: Truck },
+  { label: 'Emissions', value: '—', icon: Leaf },
+];
 
 const PIPELINE = [
   { label: 'Freight Generation & Attraction', state: 'done' },
@@ -51,51 +64,45 @@ const LeftPanel: React.FC = () => {
   );
 };
 
-const OD = [
-  { l: 'Mumbai → Delhi/NCR', v: 34.8, w: 100 },
-  { l: 'JNPA → Dadri', v: 28.1, w: 81 },
-  { l: 'Mumbai → Jaipur', v: 12.6, w: 36 },
-  { l: 'Mumbai → Indore', v: 10.2, w: 29 },
-  { l: 'Others', v: 18.4, w: 53 },
-];
-const CMP = [
-  ['Total Freight (MT)', '226.3', '268.4', '+18.6%'],
-  ['Rail Share', '33.6%', '42.3%', '+8.7 pp'],
-  ['Logistics Cost (₹/tonne)', '1,820', '1,560', '-14.3%'],
-  ['CO₂ Emissions (Mt)', '71.0', '61.8', '-12.9%'],
-];
+const Bottom: React.FC<{ d: any; loading: boolean }> = ({ d, loading }) => {
+  const od = d?.od_top || [];
+  const cmp = d?.comparison || [];
+  return (
+    <>
+      <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+        <div className="font-bold text-[#172033] mb-4">OD Freight Flow (Top Corridors)</div>
+        {loading && <div className="text-[#94A3B8] text-sm">Computing from model run…</div>}
+        {od.map((o: any) => (
+          <div key={o.label} className="mb-3">
+            <div className="flex justify-between text-sm mb-1"><span className="text-[#334155]">{o.label}</span><span className="font-semibold text-[#172033]">{o.mt} MT</span></div>
+            <div className="h-2 rounded-full bg-[#EEF1F6] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${o.pct}%`, background: 'linear-gradient(90deg,#642DF5,#06B6D4)' }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5 overflow-x-auto">
+        <div className="font-bold text-[#172033] mb-4">Scenario Comparison (2030)</div>
+        {loading && <div className="text-[#94A3B8] text-sm">Computing…</div>}
+        {!loading && (
+          <table className="w-full text-sm">
+            <thead><tr className="text-[#94A3B8] text-xs"><th className="text-left font-semibold pb-2">Metric</th><th className="text-right font-semibold pb-2">Baseline</th><th className="text-right font-semibold pb-2">With Investment</th><th className="text-right font-semibold pb-2">Change</th></tr></thead>
+            <tbody>
+              {cmp.map((r: string[]) => (
+                <tr key={r[0]} className="border-t border-[#F1F5F9]">
+                  <td className="py-2.5 text-[#334155]">{r[0]}</td>
+                  <td className="py-2.5 text-right text-[#64748B]">{r[1]}</td>
+                  <td className="py-2.5 text-right font-semibold text-[#172033]">{r[2]}</td>
+                  <td className="py-2.5 text-right font-bold" style={{ color: r[3].startsWith('-') && !r[0].includes('Cost') && !r[0].includes('CO') ? '#DC4545' : '#16A36A' }}>{r[3]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+};
 
-const Bottom: React.FC = () => (
-  <>
-    <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
-      <div className="font-bold text-[#172033] mb-4">OD Freight Flow (Top Corridors)</div>
-      {OD.map((o) => (
-        <div key={o.l} className="mb-3">
-          <div className="flex justify-between text-sm mb-1"><span className="text-[#334155]">{o.l}</span><span className="font-semibold text-[#172033]">{o.v} MT</span></div>
-          <div className="h-2 rounded-full bg-[#EEF1F6] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${o.w}%`, background: 'linear-gradient(90deg,#642DF5,#06B6D4)' }} /></div>
-        </div>
-      ))}
-    </div>
-    <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5 overflow-x-auto">
-      <div className="font-bold text-[#172033] mb-4">Scenario Comparison (2030)</div>
-      <table className="w-full text-sm">
-        <thead><tr className="text-[#94A3B8] text-xs"><th className="text-left font-semibold pb-2">Metric</th><th className="text-right font-semibold pb-2">Baseline</th><th className="text-right font-semibold pb-2">With Investment</th><th className="text-right font-semibold pb-2">Change</th></tr></thead>
-        <tbody>
-          {CMP.map((r) => (
-            <tr key={r[0]} className="border-t border-[#F1F5F9]">
-              <td className="py-2.5 text-[#334155]">{r[0]}</td>
-              <td className="py-2.5 text-right text-[#64748B]">{r[1]}</td>
-              <td className="py-2.5 text-right font-semibold text-[#172033]">{r[2]}</td>
-              <td className="py-2.5 text-right font-bold" style={{ color: r[3].startsWith('-') && !r[0].includes('Cost') && !r[0].includes('CO') ? '#DC4545' : '#16A36A' }}>{r[3]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </>
-);
-
-const cfg: DashboardConfig = {
+const BASE: Omit<DashboardConfig, 'kpis' | 'dataClass' | 'cotText' | 'bottomCharts'> = {
   product: 'Freight',
   subtitle: 'Freight Intelligence',
   contextLabel: 'India Freight Corridor',
@@ -109,19 +116,34 @@ const cfg: DashboardConfig = {
     { name: 'Investment Analyst', desc: 'Evaluate infrastructure options & benefits', status: 'IDLE', icon: IndianRupee, progress: 10 },
   ],
   cotTabs: ['Reasoning', 'Assumptions', 'Evidence', 'Result'],
-  cotText: 'Applying +20% rail capacity (DFC) and a new logistics park near Nashik. Recomputing mode choice and network assignment for the Delhi–Mumbai export corridor.',
   askPlaceholder: 'Ask DigiFi Freight…',
   mapVariant: 'freight',
   corridorLabel: 'Mumbai – Delhi DFC',
-  kpis: [
-    { label: 'Total Freight', value: '268.4 MT', delta: '+18.6%', up: true, icon: Truck },
-    { label: 'Rail Share', value: '42.3%', delta: '+8.7 pp', up: true, icon: Share2 },
-    { label: 'Road Share', value: '52.1%', delta: '-6.4 pp', up: false, icon: Truck },
-    { label: 'Emissions', value: '61.8 MtCO₂e', delta: '-12.9%', up: true, icon: Leaf },
-  ],
   leftPanel: <LeftPanel />,
-  bottomCharts: <Bottom />,
 };
 
-export const FreightDashboard: React.FC = () => <ProductDashboard cfg={cfg} />;
+export const FreightDashboard: React.FC = () => {
+  const [params] = useSearchParams();
+  const [d, setD] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`${API_BASE}/api/v2/freight/simulate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DEFAULT_PAYLOAD),
+    })
+      .then((r) => r.json()).then((res) => setD(res.dashboard || null))
+      .catch(() => setD(null)).finally(() => setLoading(false));
+  }, [params]);
+
+  const kpis = (d?.kpis || PLACEHOLDER_KPIS).map((k: any, i: number) => ({ ...k, icon: KPI_ICONS[i] }));
+  const cfg: DashboardConfig = {
+    ...BASE,
+    kpis,
+    dataClass: d ? (d.data_class || 'heuristic_estimate') : 'illustrative',
+    cotText: d?.reasoning || 'Running the freight model — demand, mode choice and network assignment over the Delhi–Mumbai export corridor…',
+    bottomCharts: <Bottom d={d} loading={loading} />,
+  };
+  return <ProductDashboard cfg={cfg} />;
+};
 export default FreightDashboard;

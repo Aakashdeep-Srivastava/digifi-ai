@@ -18,14 +18,14 @@ export function AdminPage() {
         };
 
         // 1. Check Auth & Whitelist
-        const res = await fetch('http://localhost:8000/api/protected', { headers });
+        const res = await fetch('/api/protected', { headers });
         if (res.ok) {
            const data = await res.json();
            setBackendData(data);
            
            // 2. If Admin, fetch Analytics
            if (data.is_admin) {
-              const analyticsRes = await fetch('http://localhost:8000/api/analytics/dashboard', { headers });
+              const analyticsRes = await fetch('/api/analytics/dashboard', { headers });
               if (analyticsRes.ok) {
                   const analytics = await analyticsRes.json();
                   setAnalyticsData(analytics);

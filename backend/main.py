@@ -37,6 +37,7 @@ from api.v2.maritime_routes import router as maritime_router
 from api.v2.hedge_routes import router as hedge_router
 from api.v2.visual_risk_routes import router as visual_risk_router
 from api.v2.scenario_routes import router as scenario_router
+from api.v2.platform_routes import router as platform_router
 
 
 # 配置日志
@@ -113,6 +114,7 @@ async def request_validation_exception_debug_handler(request: Request, exc: Requ
 # 注册路由
 app.include_router(demo_router)
 app.include_router(scenario_router)
+app.include_router(platform_router)
 app.include_router(market_sentinel_router)
 app.include_router(maritime_router)
 app.include_router(hedge_router)
