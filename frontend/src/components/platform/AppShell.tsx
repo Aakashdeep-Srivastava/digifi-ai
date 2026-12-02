@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  LayoutGrid, TrainFront, Layers, Database, Bot, ArrowLeft, PanelLeft, PanelLeftClose,
+  LayoutGrid, TrainFront, Layers, Database, Bot, ArrowLeft, PanelLeft, PanelLeftClose, Globe,
 } from 'lucide-react';
 import { TopBarActions } from './TopBarActions';
 import { usePersistedState } from './LayoutToggle';
@@ -12,19 +12,25 @@ const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const NAV = [
   { label: 'Overview', path: '/platform', icon: LayoutGrid },
   { label: 'Freight', path: '/freight', icon: TrainFront },
+  { label: 'Export', path: '/freight/export', icon: Globe },
   { label: 'Twin', path: '/twin', icon: Layers },
   { label: 'Data', path: '/data', icon: Database },
   { label: 'Agents', path: '/agents', icon: Bot },
 ];
 
-const isActive = (path: string, pathname: string) =>
-  pathname === path || (path !== '/platform' && pathname.startsWith(path));
+/** The single active nav path = the longest nav path that prefixes the route, so a
+ *  specific item (e.g. /freight/export) wins over a general one (/freight). */
+const activePath = (pathname: string) =>
+  NAV.map((n) => n.path)
+    .filter((p) => pathname === p || (p !== '/platform' && pathname.startsWith(p)))
+    .sort((a, b) => b.length - a.length)[0];
 
 /** Persistent left sidebar. `open` is owned by the shell so the top-bar toggle and
  *  the sidebar stay in sync; collapse preference persists across pages. */
 export const AppSidebar: React.FC<{ open: boolean }> = ({ open }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const current = activePath(pathname);
   return (
     <aside
       className={`hidden md:flex flex-col shrink-0 gap-1 bg-white/80 backdrop-blur-xl border-r border-[#EEF0F6] sticky top-14 h-[calc(100vh-56px)] transition-[width] duration-200 ${
@@ -32,7 +38,7 @@ export const AppSidebar: React.FC<{ open: boolean }> = ({ open }) => {
       }`}
     >
       {NAV.map((item) => {
-        const active = isActive(item.path, pathname);
+        const active = item.path === current;
         return (
           <button
             key={item.path}

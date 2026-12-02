@@ -36,6 +36,7 @@ const PlatformHome = named(() => import('./pages/platform/PlatformHome'), 'Platf
 const DataPage = named(() => import('./pages/platform/DataRegistry'), 'DataRegistry');
 const AgentsPage = named(() => import('./pages/platform/PlatformHome'), 'AgentsPage');
 const FreightStudio = named(() => import('./pages/platform/FreightStudio'), 'FreightStudio');
+const ExportStudio = named(() => import('./pages/platform/ExportStudio'), 'ExportStudio');
 const TwinStudio = named(() => import('./pages/platform/TwinStudio'), 'TwinStudio');
 const FreightDashboard = named(() => import('./pages/platform/dashboard/FreightDashboard'), 'FreightDashboard');
 const TwinDashboard = named(() => import('./pages/platform/dashboard/TwinDashboard'), 'TwinDashboard');
@@ -95,6 +96,7 @@ function App() {
               <Route path="/twin/scenario" element={<TwinStudio />} />
               <Route path="/freight" element={<FreightDashboard />} />
               <Route path="/freight/scenario" element={<FreightStudio />} />
+              <Route path="/freight/export" element={<ExportStudio />} />
               <Route path="/freight/data" element={<DataPage />} />
               <Route path="/data" element={<DataPage />} />
               <Route path="/agents" element={<AgentsPage />} />

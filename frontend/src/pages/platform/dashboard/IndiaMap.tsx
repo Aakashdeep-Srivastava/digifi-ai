@@ -1,7 +1,9 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import { ComposableMap, Geographies, Geography, Marker, Line, ZoomableGroup } from 'react-simple-maps';
-import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers, Ship, Package } from 'lucide-react';
+import { Plus, Minus, Maximize2, Anchor, Building2, TrainFront, Truck, Layers, Ship, Package, TriangleAlert } from 'lucide-react';
+
+export type RiskPoint = { id: string; label: string; lon: number; lat: number; severity: number; severity_label: string; color: string; cause?: string; mitigation?: string };
 
 const GEO = '/geo-countries.json';
 
@@ -42,6 +44,7 @@ const Legend: React.FC<{ variant: 'freight' | 'twin' }> = ({ variant }) => (
       { c: '#7C3AED', l: variant === 'twin' ? 'Road Corridor' : 'Rail Network', line: true },
       { c: '#E99A20', l: variant === 'twin' ? 'Moderate Delay' : 'National Highway', line: true },
       { c: '#EC4899', l: variant === 'twin' ? 'High Congestion' : 'Freight Flow (MT)', line: true },
+      { c: '#E99A20', l: 'Risk / Incident point', icon: <TriangleAlert className="w-3.5 h-3.5" /> },
     ].map((r, i) => (
       <div key={i} className="flex items-center gap-2.5 py-[3px] text-[#64748B]">
         {r.line ? <span className="w-5 h-[3px] rounded-full" style={{ background: r.c }} /> : <span style={{ color: r.c }}>{r.icon}</span>}
@@ -109,7 +112,37 @@ const VehicleMarker: React.FC<{ v: Vehicle; i: number }> = ({ v, i }) => {
   );
 };
 
-export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: string }> = ({ variant = 'freight', corridorLabel = 'Mumbai – Delhi DFC' }) => {
+// Risk / incident marker — pulsing ring coloured by severity, native SVG tooltip.
+const RiskMarker: React.FC<{ r: RiskPoint }> = ({ r }) => (
+  <Marker coordinates={[r.lon, r.lat]}>
+    <title>{`${r.label} — ${r.severity_label} risk${r.cause ? `\n${r.cause}` : ''}${r.mitigation ? `\nMitigation: ${r.mitigation}` : ''}`}</title>
+    <circle r={7} fill="none" stroke={r.color} strokeWidth={1.5} opacity={0.6}>
+      <animate attributeName="r" values="7;17;7" dur="2s" repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
+    </circle>
+    <g transform="translate(-9,-9)">
+      <rect x={0} y={0} width={18} height={18} rx={6} fill="#fff" stroke={r.color} strokeWidth={1.5}
+        style={{ filter: 'drop-shadow(0 2px 4px rgba(16,24,40,0.25))' }} />
+      <g transform="translate(2.5,2.5)"><TriangleAlert width={13} height={13} color={r.color} strokeWidth={2.3} /></g>
+    </g>
+  </Marker>
+);
+
+// Travelling freight pulses that move along the corridor path (SMIL motion).
+const Pulses: React.FC = () => (
+  <>
+    {[0, 1, 2, 3].map((i) => (
+      <circle key={i} r={4} fill="#EC4899" opacity={0.9} style={{ filter: 'drop-shadow(0 0 4px rgba(236,72,153,0.8))' }}>
+        <animateMotion dur="5s" begin={`${i * 1.25}s`} repeatCount="indefinite" rotate="auto">
+          <mpath href="#dfcCorridor" />
+        </animateMotion>
+        <animate attributeName="r" values="3;5;3" dur="1.1s" repeatCount="indefinite" />
+      </circle>
+    ))}
+  </>
+);
+
+export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: string; risks?: RiskPoint[] }> = ({ variant = 'freight', corridorLabel = 'Mumbai – Delhi DFC', risks = [] }) => {
   const [zoom, setZoom] = useState(1);
   const root = useRef<HTMLDivElement>(null);
 
@@ -159,13 +192,15 @@ export const IndiaMap: React.FC<{ variant?: 'freight' | 'twin'; corridorLabel?: 
           <Line coordinates={routePoints(RAIL_SPUR)} stroke="#7C3AED" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
           <Line coordinates={routePoints(['delhi', 'nagpur'])} stroke="#7C3AED" strokeWidth={1.1} strokeLinecap="round" opacity={0.4} />
 
-          {/* Main DFC corridor: glow + line + freight-flow dash */}
+          {/* Main DFC corridor: glow + line (id anchors the pulse motion) + freight-flow dash */}
           <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={6} strokeLinecap="round" opacity={0.22} />
-          <Line coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={2.4} strokeLinecap="round" />
+          <Line id="dfcCorridor" coordinates={routePoints(CORRIDOR)} stroke="#06B6D4" strokeWidth={2.4} strokeLinecap="round" />
           <Line className="corridor-flow" coordinates={routePoints(CORRIDOR)} stroke="#EC4899" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="4 6" />
 
+          <Pulses />
           {NODES.map((n) => <NodeMarker key={n.id} n={n} />)}
           {VEHICLES.map((v, i) => <VehicleMarker key={v.id} v={v} i={i} />)}
+          {risks.map((r) => <RiskMarker key={r.id} r={r} />)}
         </ZoomableGroup>
       </ComposableMap>
 

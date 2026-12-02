@@ -315,6 +315,163 @@ async def twin_baseline():
     return tb()
 
 
+# ---------------------------------------------------------- MSME Export journey
+import math
+
+
+def _haversine_km(a_lon, a_lat, b_lon, b_lat):
+    R = 6371.0
+    p1, p2 = math.radians(a_lat), math.radians(b_lat)
+    dphi = math.radians(b_lat - a_lat)
+    dl = math.radians(b_lon - a_lon)
+    h = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * R * math.asin(math.sqrt(h))
+
+
+class ExportRequest(BaseModel):
+    origin_id: Optional[str] = None            # MSME origin facility id
+    commodity: str = "Containerised goods"
+    unit: str = "TEU"                          # TEU | tonnes
+    volume: float = 100.0                      # per-year shipment volume
+    destination_country: str = "United Arab Emirates"
+    gateway_port_id: str = "JNPA"
+    modes: List[str] = Field(default_factory=lambda: ["road", "rail"])
+    scenarios: List[str] = Field(default_factory=list)
+    incoterm_pref: Optional[str] = None        # FOB | CFR | CIF
+
+
+@router.get("/freight/countries")
+async def freight_countries():
+    """Export destination countries (reference ports; illustrative sea distances)."""
+    from data_registry.export_geo import COUNTRIES
+    return {"countries": COUNTRIES, "data_class": "illustrative"}
+
+
+def _compute_export(req: "ExportRequest") -> dict:
+    from data_registry.infrastructure import BY_ID, connectivity
+    from data_registry.export_geo import COUNTRY_BY_NAME, risk_points
+
+    sc = set(req.scenarios)
+    origin = BY_ID.get(req.origin_id or "") or BY_ID.get("LUDHIANA")
+    port = BY_ID.get(req.gateway_port_id) or BY_ID.get("JNPA")
+    country = COUNTRY_BY_NAME.get(req.destination_country) or COUNTRY_BY_NAME["United Arab Emirates"]
+
+    # tonnes (TEU→t factor is an explicit illustrative assumption)
+    teu = req.volume if req.unit == "TEU" else req.volume / 14.0
+    tonnes = req.volume * 14.0 if req.unit == "TEU" else req.volume
+
+    # --- inland leg: MSME origin → gateway port ---
+    conn = connectivity(origin["id"], port["id"]) if origin and port else None
+    rail_ok = conn and "rail" in req.modes and conn["modes"]["rail"]["connected"]
+    road_ok = conn and conn["modes"]["road"]["connected"]
+    if rail_ok:
+        inland_mode, inland_km = "rail", conn["modes"]["rail"]["length_km"]
+        inland_rate, inland_speed, inland_ef = 1.96, 55.0, 0.022   # DPIIT rail ₹/tkm (govt_reported)
+    elif road_ok:
+        inland_mode, inland_km = "road", conn["modes"]["road"]["length_km"]
+        inland_rate, inland_speed, inland_ef = 3.78, 40.0, 0.062   # DPIIT road ₹/tkm (govt_reported)
+    else:
+        inland_mode = "road"
+        inland_km = round(_haversine_km(origin["lon"], origin["lat"], port["lon"], port["lat"]) * 1.3, 0)
+        inland_rate, inland_speed, inland_ef = 3.78, 40.0, 0.062
+
+    inland_cost = inland_km * inland_rate * tonnes
+    inland_days = round(inland_km / inland_speed / 24.0 + 0.5, 1)      # + handling slack
+    inland_emis = inland_km * tonnes * inland_ef / 1e6                  # tCO2e → kt? keep t
+
+    # --- port handling (illustrative) ---
+    port_handling = teu * 8000.0                                       # ₹/TEU illustrative
+    port_days = 2.5 if "port_congestion" in sc else 1.5
+
+    # --- sea leg (illustrative rates & distances) ---
+    sea_nm = country["sea_nm"]
+    sea_days = country["sea_transit_days"]
+    sea_cost = teu * (sea_nm * 18.0 + 22000.0)                         # ₹/TEU illustrative
+    sea_km = sea_nm * 1.852
+    sea_emis = sea_km * tonnes * 0.016 / 1e6                           # low sea EF (illustrative)
+
+    total_cost = inland_cost + port_handling + sea_cost
+    total_days = round(inland_days + port_days + sea_days, 1)
+    total_emis = round(inland_emis + sea_emis, 2)
+    cost_per_teu = round(total_cost / max(teu, 1), 0)
+
+    legs = [
+        {"leg": "Inland", "from": origin["name"], "to": port["name"], "mode": inland_mode,
+         "distance": f"{inland_km:.0f} km", "time": f"{inland_days} d", "cost_inr": round(inland_cost)},
+        {"leg": "Port handling", "from": port["name"], "to": f"{port['name']} (vessel)", "mode": "port",
+         "distance": "—", "time": f"{port_days} d", "cost_inr": round(port_handling)},
+        {"leg": "Sea", "from": port["name"], "to": f"{country['port_of_entry']}, {country['name']}", "mode": "sea",
+         "distance": f"{sea_nm:,} nm", "time": f"{sea_days} d", "cost_inr": round(sea_cost)},
+    ]
+
+    risks = [r for r in risk_points(sc)]
+    incoterm = req.incoterm_pref or ("FOB")  # simplest for a first-time MSME exporter
+    recommendations = [
+        f"Ship on {inland_mode.upper()} to {port['name']} to minimise inland cost and emissions.",
+        "Register IEC (DGFT) and file the Shipping Bill via ICEGATE; keep LUT for GST-free exports.",
+        f"Quote {incoterm} {port['name']} first; move to CIF {country['port_of_entry']} once you can arrange sea freight.",
+        "Consolidate volume at an MMLP/ICD to reach FCL economics and cut per-TEU cost.",
+    ]
+    if any(r["severity"] >= 3 for r in risks):
+        recommendations.insert(1, "Build a 2-3 day buffer for the flagged high-risk segment and pre-book gate slots.")
+
+    business_plan = {
+        "data_class": "modelled",
+        "summary_metrics": {
+            "total_cost_inr": round(total_cost), "cost_per_teu_inr": cost_per_teu,
+            "transit_days": total_days, "emissions_tco2e": total_emis,
+            "inland_mode": inland_mode, "distance_total_km": round(inland_km + sea_km),
+        },
+        "legs": legs,
+        "cost_breakdown": [
+            ["Inland transport", round(inland_cost)],
+            ["Port handling", round(port_handling)],
+            ["Sea freight", round(sea_cost)],
+            ["Total", round(total_cost)],
+        ],
+        "incoterm": incoterm,
+        "incoterm_note": f"{incoterm} {port['name']} — the MSME delivers to the ship's rail; the buyer carries sea risk/cost.",
+        "compliance": ["IEC (DGFT)", "GST LUT / refund", "Shipping Bill (ICEGATE)", "Certificate of Origin", "Commercial invoice & packing list"],
+        "recommendations": recommendations,
+        "risks": [{"label": r["label"], "severity": r["severity_label"], "mitigation": r["mitigation"]} for r in risks if r["severity"] >= 2][:4],
+        "notes": "DPIIT ₹/tonne-km inland costs are government-reported; port handling, sea rates and sea distances are illustrative and must be recalibrated against a live carrier quote.",
+    }
+
+    return {
+        "origin": {"id": origin["id"], "name": origin["name"], "lon": origin["lon"], "lat": origin["lat"], "state": origin.get("state")},
+        "gateway": {"id": port["id"], "name": port["name"], "lon": port["lon"], "lat": port["lat"]},
+        "destination": country,
+        "teu": round(teu, 1), "tonnes": round(tonnes),
+        "risk_points": risks,
+        "business_plan": business_plan,
+    }
+
+
+@router.post("/freight/export")
+async def freight_export(req: ExportRequest):
+    """MSME → port → world export journey: route, cost, risks and a business plan."""
+    res = _compute_export(req)
+    bp = res["business_plan"]["summary_metrics"]
+    prompt = (
+        f"MSME exporter at {res['origin']['name']} shipping {req.commodity} ({res['teu']} TEU) to "
+        f"{res['destination']['name']} via {res['gateway']['name']}. Plan: {bp['inland_mode']} inland, "
+        f"total ₹{bp['total_cost_inr']:,} (₹{bp['cost_per_teu_inr']:,}/TEU), {bp['transit_days']} days, "
+        f"incoterm {res['business_plan']['incoterm']}. "
+        "Write a concise, practical export business-plan paragraph for a first-time Indian MSME exporter: "
+        "route choice, cost levers, incoterm, key risk and the first compliance steps."
+    )
+    fallback = (
+        f"For {res['origin']['name']} → {res['destination']['name']}, move {req.commodity} by "
+        f"{bp['inland_mode']} to {res['gateway']['name']} (lowest inland cost/emissions), then export FOB. "
+        f"Budget about ₹{bp['cost_per_teu_inr']:,}/TEU and {bp['transit_days']} days door-to-port-of-entry. "
+        "First steps: register IEC with DGFT, file the Shipping Bill on ICEGATE, and keep a GST LUT. "
+        "Consolidate volume at an MMLP to reach full-container economics; shift to CIF once you can arrange sea freight."
+    )
+    res["business_plan"]["narrative"] = _bedrock_summary(prompt, fallback)
+    result = {"ok": True, "source": "modelled", "data_class": "modelled", **res}
+    return _persist("export", req.model_dump(), result)
+
+
 @router.post("/freight/simulate")
 async def freight_simulate(req: FreightRequest):
     # Gate ONLY the rich studio payload — the dashboard's minimal default payload
@@ -341,6 +498,10 @@ async def freight_simulate(req: FreightRequest):
             sc.add("demand")
         if iv.evaluate_sustainability:
             sc.add("sustainability")
+
+    # Corridor risk/incident layer (heuristic; severity shifts with the scenario).
+    from data_registry.export_geo import risk_points as _risk_points
+    _risks = _risk_points(sc)
 
     growth = {"2030": 1.0, "2035": 1.35, "2047": 2.1}.get(req.horizon, 1.0)
     demand_boost = 1.15 if "demand" in sc else 1.0
@@ -468,6 +629,7 @@ async def freight_simulate(req: FreightRequest):
                 ["Road Share", f"{bk['road_share_pct']}%", f"{sk['road_share_pct']}%", f"{round(sk['road_share_pct'] - bk['road_share_pct'], 1):+} pp"],
                 ["CO₂ Emissions (Mt)", f"{bk['emissions_mtco2e']}", f"{sk['emissions_mtco2e']}", _pct(bk['emissions_mtco2e'], sk['emissions_mtco2e'])],
             ],
+            "risk_points": _risks,
             "reasoning": summary,
         }
         dclass = "modelled"
@@ -507,7 +669,10 @@ async def freight_simulate(req: FreightRequest):
         "dashboard": dashboard,
         "studio": studio,
         "validation": validation,
+        "risk_points": _risks,
     }
+    if isinstance(dashboard, dict) and "risk_points" not in dashboard:
+        dashboard["risk_points"] = _risks
     return _persist("freight", req.model_dump(), result)
 
 

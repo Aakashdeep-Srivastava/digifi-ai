@@ -6,7 +6,7 @@ import {
   ChevronDown, Compass, Send, ChevronUp, PanelLeft, PanelRightClose, PanelRightOpen, ArrowLeft,
   Square, Box, Sparkles, Check,
 } from 'lucide-react';
-import { IndiaMap } from './IndiaMap';
+import { IndiaMap, type RiskPoint } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
 import { ObservedBaseline } from '../../../components/platform/ObservedBaseline';
 import { TopBarActions } from '../../../components/platform/TopBarActions';
@@ -71,6 +71,7 @@ export type DashboardConfig = {
   dataClass?: string;
   runId?: string;
   runAt?: string;
+  risks?: RiskPoint[];
   leftPanel: React.ReactNode;
   bottomCharts: React.ReactNode;
 };
@@ -291,7 +292,7 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
           <DashToolbar cfg={cfg} orientation={orientation} setOrientation={setOrientation} />
           <div className={`gap-5 p-5 ${vertical ? 'flex flex-col' : 'flex min-h-[560px]'}`}>
             <div className={vertical ? 'w-full' : 'w-[340px] shrink-0'}>{cfg.leftPanel}</div>
-            <div className={`min-w-0 ${vertical ? 'w-full h-[460px]' : 'flex-1'}`}><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} /></div>
+            <div className={`min-w-0 ${vertical ? 'w-full h-[460px]' : 'flex-1'}`}><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} risks={cfg.risks} /></div>
           </div>
           <div className={`px-5 pb-6 grid gap-5 ${vertical ? 'grid-cols-1' : 'grid-cols-1 xl:grid-cols-3'}`}>
             <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
