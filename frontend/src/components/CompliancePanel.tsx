@@ -13,7 +13,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from '../lib/auth-stub';
 import { motion, AnimatePresence } from "motion/react";
 import {
   Shield,

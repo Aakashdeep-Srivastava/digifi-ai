@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useUser, useAuth, SignOutButton } from '@clerk/clerk-react';
+import { useUser, useAuth, SignOutButton } from '../lib/auth-stub';
 import { DashboardCharts } from '../components/Admin/DashboardCharts';
 
 export function AdminPage() {

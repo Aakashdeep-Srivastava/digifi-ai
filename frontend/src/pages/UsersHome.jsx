@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useUser, SignOutButton } from '@clerk/clerk-react';
+import { useUser, SignOutButton } from '../lib/auth-stub';
 import { useNavigate } from 'react-router-dom';
 import {
   Zap,
