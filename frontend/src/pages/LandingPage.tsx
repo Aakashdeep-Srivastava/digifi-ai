@@ -31,7 +31,7 @@ const Dropdown: React.FC<{ label: string; items: { label: string; onClick: () =>
       </button>
       {open && (
         <div className="absolute left-0 top-full pt-2 z-50">
-          <div className="min-w-[240px] rounded-2xl border border-[#EAE7F2] bg-white p-2 shadow-xl">
+          <div className="menu-enter min-w-[240px] rounded-2xl border border-[#EAE7F2] bg-white p-2 shadow-xl">
             {items.map((it) => (
               <button key={it.label} onClick={() => { setOpen(false); it.onClick(); }}
                 className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors">

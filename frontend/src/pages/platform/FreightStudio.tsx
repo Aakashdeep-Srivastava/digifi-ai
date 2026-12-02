@@ -103,7 +103,7 @@ const FacilityPicker: React.FC<{
         <ChevronDown className={`w-4 h-4 text-[#94A3B8] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-50 overflow-hidden">
+        <div className="menu-enter absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-50 overflow-hidden">
           <div className="p-2 border-b border-[#F1F5F9] flex items-center gap-2">
             <Search className="w-4 h-4 text-[#94A3B8]" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Port, ICD, MMLP, cluster, state…"

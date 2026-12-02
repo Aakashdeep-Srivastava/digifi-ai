@@ -30,12 +30,37 @@ h1, h2, h3 { letter-spacing: -0.021em; }
    element gets an instant, continuous hover transition and a tactile press.
    Colours animate in ~140ms; the press scale gives physical feedback.
 --------------------------------------------------------------------------- */
+/* Strong ease-out (emil-design-eng) — built-in easings lack punch. */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+
 button, a, [role="button"], summary, select {
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease,
-              box-shadow 160ms ease, transform 110ms ease, filter 140ms ease, opacity 140ms ease;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out),
+              border-color 150ms var(--ease-out), box-shadow 180ms var(--ease-out),
+              transform 110ms var(--ease-out), filter 150ms var(--ease-out), opacity 150ms var(--ease-out);
 }
 button:active:not(:disabled),
 [role="button"]:active { transform: scale(0.98); }
+
+/* Visible keyboard focus ring (UI/UX Pro Max §1 — accessibility). Pointer users
+   don't see it; keyboard users do. */
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #6425F5;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Menus / popovers scale in from their trigger (emil-design-eng: origin-aware,
+   never scale(0), strong ease-out, under 200ms). */
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.menu-enter   { animation: menuIn 150ms var(--ease-out) both; transform-origin: top left; }
+.menu-enter-r { animation: menuIn 150ms var(--ease-out) both; transform-origin: top right; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-enter, .menu-enter-r { animation: none; }
+}
 
 /* Icons inside a hovered control pick up the control's accent colour. */
 button:hover svg, a:hover svg, [role="button"]:hover svg { transition: color 140ms ease, stroke 140ms ease; }

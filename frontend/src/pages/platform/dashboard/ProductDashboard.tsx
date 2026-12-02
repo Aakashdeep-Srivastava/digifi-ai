@@ -98,7 +98,7 @@ const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items
         {label} <ChevronDown className={`w-4 h-4 text-[#94A3B8] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-2 min-w-[240px] rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl z-[60]">
+        <div className="menu-enter absolute left-0 top-full mt-2 min-w-[240px] rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl z-[60]">
           {items.map((it) => (
             <button key={it.label} onClick={() => { setOpen(false); it.onClick(); }}
               className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-[#334155] hover:bg-[#F8F7FC] hover:text-[#6425F5] transition-colors flex items-center justify-between">
@@ -197,7 +197,7 @@ const IconRail: React.FC<{ open: boolean }> = ({ open }) => {
 };
 
 const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
-  <div className="dash-agent p-4 rounded-2xl border border-[#E2E8F0] mb-3">
+  <div className="dash-agent p-4 rounded-2xl border border-[#E2E8F0] mb-3 transition-[box-shadow,border-color] duration-200 hover:border-[#D9CEFB] hover:shadow-[0_6px_18px_rgba(91,61,245,0.07)]">
     <div className="flex items-start gap-3">
       <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><a.icon className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1">
@@ -210,7 +210,7 @@ const AgentCard: React.FC<{ a: AgentItem }> = ({ a }) => (
         </div>
         <div className="text-[#64748B] text-xs mt-0.5 leading-snug">{a.desc}</div>
         <div className="mt-2.5 h-1.5 rounded-full bg-[#EEF1F6] overflow-hidden">
-          <div className="h-full rounded-full" style={{ width: `${a.progress}%`, background: a.status === 'IDLE' ? '#CBD5E1' : BRAND }} />
+          <div className="h-full rounded-full" style={{ width: `${a.progress}%`, background: a.status === 'IDLE' ? '#CBD5E1' : BRAND, transition: 'width 600ms cubic-bezier(0.23,1,0.32,1)' }} />
         </div>
       </div>
     </div>
@@ -280,7 +280,7 @@ const AgentPanel: React.FC<{ cfg: DashboardConfig; panelOpen: boolean; setPanelO
 };
 
 export const KpiTile: React.FC<{ k: KPI }> = ({ k }) => (
-  <div className="dash-kpi p-4 rounded-2xl border border-[#E2E8F0] bg-white">
+  <div className="dash-kpi p-4 rounded-2xl border border-[#E2E8F0] bg-white transition-[box-shadow,border-color] duration-200 hover:border-[#D9CEFB] hover:shadow-[0_8px_24px_rgba(91,61,245,0.08)]">
     <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: '#EDE9FE', color: '#5B3DF5' }}><k.icon className="w-5 h-5" /></div>
     <div className="text-[#64748B] text-xs font-medium mb-1">{k.label}</div>
     <div className="text-[#172033] text-xl font-extrabold">{k.value}</div>

@@ -47,7 +47,7 @@ const NotificationBell: React.FC = () => {
         {unread && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style={{ background: '#5B3DF5' }} />}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-3 w-[340px] rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-[70] overflow-hidden">
+        <div className="menu-enter-r absolute right-0 top-full mt-3 w-[340px] rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-[70] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#F1F5F9]">
             <span className="font-bold text-[#172033]">Notifications</span>
             <button onClick={() => setUnread(false)} className="text-xs font-semibold text-[#5B3DF5] hover:underline">Mark all read</button>
@@ -93,7 +93,7 @@ const UserMenu: React.FC<{ dark: boolean; toggleDark: () => void }> = ({ dark, t
         className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold select-none ring-0 hover:ring-2 hover:ring-[#C7D2FE] transition-all"
         style={{ background: BRAND }}>AX</button>
       {open && (
-        <div className="absolute right-0 top-full mt-3 w-[280px] rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-[70] overflow-hidden">
+        <div className="menu-enter-r absolute right-0 top-full mt-3 w-[280px] rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-[70] overflow-hidden">
           <div className="px-4 py-4 border-b border-[#F1F5F9]">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ background: BRAND }}>AX</div>
