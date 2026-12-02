@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import gsap from 'gsap';
 import {
   Home, Layers, Database, LineChart, Share2, BarChart3, FileText, Settings,
@@ -135,7 +135,7 @@ const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railO
     { label: 'New scenario', onClick: () => navigate(studio) },
   ];
   return (
-    <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-50">
+    <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white/85 backdrop-blur-xl border-b border-[#EEF0F6] sticky top-0 z-50">
       <div className="flex items-center gap-3 min-w-0">
         <button onClick={() => setRailOpen(!railOpen)} aria-label="Toggle sidebar" aria-pressed={railOpen}
           className="hidden md:flex w-9 h-9 rounded-xl items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
@@ -176,18 +176,20 @@ const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railO
 
 const IconRail: React.FC<{ open: boolean }> = ({ open }) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   return (
-    <nav className={`hidden md:flex flex-col gap-1 shrink-0 bg-white border-r border-[#E2E8F0] py-4 transition-all duration-200 ${open ? 'w-[208px] px-3 items-stretch' : 'w-16 px-0 items-center'}`}>
-      {RAIL.map((item, i) => {
-        const active = i === 0;
+    <nav className={`hidden md:flex flex-col gap-1 shrink-0 bg-white/80 backdrop-blur-xl border-r border-[#EEF0F6] py-4 transition-all duration-200 ${open ? 'w-[208px] px-3 items-stretch' : 'w-16 px-0 items-center'}`}>
+      {RAIL.map((item) => {
+        const active = item.path === pathname;
         return (
           <button key={item.label} onClick={() => item.path && navigate(item.path)}
-            title={item.label}
-            className={`h-10 rounded-xl flex items-center ${open ? 'w-full px-3 gap-3' : 'w-10 justify-center'} ${active ? '' : 'hover:bg-[#F3F1FB]'}`}
+            title={item.label} aria-current={active ? 'page' : undefined}
+            className={`relative h-10 rounded-xl flex items-center ${open ? 'w-full px-3 gap-3' : 'w-10 justify-center'} ${active ? '' : 'hover:bg-[#F3F1FB]'}`}
             style={active ? { background: '#EDE9FE', color: '#5B3DF5' } : { color: '#94A3B8' }}
             onMouseOver={(e) => { if (!active) e.currentTarget.style.color = '#5B3DF5'; }}
             onMouseOut={(e) => { if (!active) e.currentTarget.style.color = '#94A3B8'; }}>
-            <item.I className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
+            {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full" style={{ background: BRAND }} />}
+            <item.I className="w-[20px] h-[20px] shrink-0" strokeWidth={active ? 2.1 : 1.8} />
             {open && <span className="text-sm font-semibold whitespace-nowrap" style={active ? { color: '#4325C7' } : { color: '#64748B' }}>{item.label}</span>}
           </button>
         );

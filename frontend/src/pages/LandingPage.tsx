@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useScrolled } from '../components/platform/LayoutToggle';
 import {
   ChevronDown, ArrowRight, Menu, X, TrendingUp, Layers, BarChart3, Leaf, Truck,
   Activity, TriangleAlert, SlidersHorizontal, Rocket, Database, ShieldCheck, Box,
@@ -48,9 +49,10 @@ const Dropdown: React.FC<{ label: string; items: { label: string; onClick: () =>
 const Nav: React.FC = () => {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const scrolled = useScrolled(6);
   const go = (p: string) => () => { setOpen(false); if (p.startsWith('#')) document.querySelector(p)?.scrollIntoView({ behavior: 'smooth' }); else navigate(p); };
   return (
-    <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-[#EAE7F2]">
+    <header className={`sticky top-0 z-50 backdrop-blur-xl transition-[box-shadow,background-color] duration-200 ${scrolled ? 'bg-white/85 shadow-[0_1px_0_rgba(234,231,242,0.9),0_10px_28px_rgba(23,21,43,0.05)]' : 'bg-white/70'}`}>
       <div className="max-w-[1400px] mx-auto px-6 h-[72px] flex items-center justify-between">
         <button onClick={go('/')} className="flex items-center gap-2.5 shrink-0">
           <img src="/digifi_icon.png" alt="Digifi" className="w-9 h-9 object-contain" />

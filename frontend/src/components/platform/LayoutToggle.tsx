@@ -3,6 +3,19 @@ import { Rows3, Columns3 } from 'lucide-react';
 
 export type Orientation = 'horizontal' | 'vertical';
 
+/** True once the window has scrolled past `threshold`px — for scroll-edge nav shadows
+ *  (apple-design §12: scroll edge effects, not hard dividers). */
+export function useScrolled(threshold = 6): boolean {
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [threshold]);
+  return scrolled;
+}
+
 /** State backed by localStorage so sidebar/widget-layout prefs persist across visits. */
 export function usePersistedState<T>(key: string, initial: T): [T, (v: T) => void] {
   const [v, setV] = React.useState<T>(() => {
