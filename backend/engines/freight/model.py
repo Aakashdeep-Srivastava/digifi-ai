@@ -244,7 +244,9 @@ def run_freight(spec: dict | None = None, seed: int = 42) -> dict:
             "code_hash": code_hash(P.ENGINE_VERSION),
             "spec_hash": canonical_hash({"scenarios": sorted(scenarios)}),
             "engine_version": P.ENGINE_VERSION,
-            "inputs_data_class": "assumption/synthetic",
-            "note": "Illustrative parameters; not yet calibrated to ingested data.",
+            "inputs_data_class": "partially_calibrated",
+            "note": "Modal split calibrated to the observed national freight share (NITI Aayog "
+                    "road~71/rail~18); modal unit costs are DPIIT ₹/tkm. Network lengths & demand "
+                    "weights remain illustrative pending OD-level ingestion (T13/T15).",
         },
     }

@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/platform/AppShell';
 import { IndiaMap, type RiskPoint } from './dashboard/IndiaMap';
+import { downloadExportPlanPdf, downloadExportPlanCsv } from '../../components/platform/reports';
+import { FileDown, Sheet } from 'lucide-react';
 
 const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -146,7 +148,10 @@ export const ExportStudio: React.FC = () => {
                     <span className="inline-flex items-center gap-2 px-3 py-2 rounded-xl font-semibold text-[#172033]" style={{ background: '#F3F0FF' }}><Anchor className="w-4 h-4 text-[#5B3DF5]" />{res.gateway.name}</span>
                     <ArrowRight className="w-4 h-4 text-[#94A3B8]" />
                     <span className="inline-flex items-center gap-2 px-3 py-2 rounded-xl font-semibold text-white" style={{ background: BRAND }}><Globe className="w-4 h-4" />{res.destination.port_of_entry}, {res.destination.name}</span>
-                    <span className="ml-auto text-[11px] font-semibold px-2 py-1 rounded-full" style={{ background: '#EDE9FE', color: '#6425F5' }}>Modelled</span>
+                    <div className="ml-auto flex items-center gap-2">
+                      <button onClick={() => downloadExportPlanPdf(res)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-[13px] font-semibold" style={{ background: '#EDE9FE', color: '#4325C7' }}><FileDown className="w-4 h-4" /> PDF</button>
+                      <button onClick={() => downloadExportPlanCsv(res)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-[13px] font-semibold border border-[#E2E8F0] text-[#334155] hover:border-[#C7D2FE]"><Sheet className="w-4 h-4" /> CSV</button>
+                    </div>
                   </div>
                 </div>
 

@@ -94,5 +94,5 @@ def test_return_shape(baseline):
     meta = baseline["run_meta"]
     assert meta["engine_version"] == P.ENGINE_VERSION
     assert meta["seed"] == 42
-    assert meta["inputs_data_class"] == "assumption/synthetic"
+    assert meta["inputs_data_class"] == "partially_calibrated"
     assert len(meta["code_hash"]) == 16 and len(meta["spec_hash"]) == 16

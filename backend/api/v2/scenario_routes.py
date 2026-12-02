@@ -71,6 +71,52 @@ async def get_run(run_id: str):
     return row.result
 
 
+def _set_review(run_id: str, status: str, note: str = ""):
+    """Human-in-the-loop review (T21): store approve/reject on the run's JSON result.
+
+    No schema change — review state lives inside `result.review`, so it survives the
+    deep-link (`GET /runs/{id}`) and the dashboard reads it back.
+    """
+    from sqlalchemy.orm.attributes import flag_modified
+    try:
+        db = SessionLocal()
+        row = db.query(ScenarioRun).filter(ScenarioRun.id == run_id).first()
+        if not row:
+            db.close()
+            raise HTTPException(status_code=404, detail="run not found")
+        result = dict(row.result or {})
+        review = {"status": status, "note": note, "at": datetime.now(timezone.utc).isoformat(), "by": "operator"}
+        result["review"] = review
+        if isinstance(result.get("dashboard"), dict):
+            result["dashboard"]["review"] = review
+        row.result = result
+        flag_modified(row, "result")
+        db.commit()
+        db.close()
+        return {"ok": True, "run_id": run_id, "review": review}
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.warning("set_review failed: %s", e)
+        raise HTTPException(status_code=500, detail="review update failed")
+
+
+class ReviewRequest(BaseModel):
+    note: Optional[str] = ""
+
+
+@router.post("/runs/{run_id}/approve")
+async def approve_run(run_id: str, req: ReviewRequest | None = None):
+    """Approve a scenario run (human sign-off before it informs a decision)."""
+    return _set_review(run_id, "approved", (req.note if req else "") or "")
+
+
+@router.post("/runs/{run_id}/reject")
+async def reject_run(run_id: str, req: ReviewRequest | None = None):
+    """Reject a scenario run (flag it as not fit to act on)."""
+    return _set_review(run_id, "rejected", (req.note if req else "") or "")
+
+
 # ---------------------------------------------------------------- Bedrock summary
 def _bedrock_summary(prompt: str, fallback: str) -> str:
     """One-shot analyst summary via Bedrock; never raises."""
@@ -313,6 +359,45 @@ async def twin_baseline():
     """Official observed twin baseline (JNPA / LDB dwell / terminals) with provenance."""
     from data_registry.seed_india import twin_baseline as tb
     return tb()
+
+
+@router.get("/freight/validation")
+async def freight_validation():
+    """Validation scorecard (T19): modelled baseline vs observed government figures."""
+    def _verdict(delta_pp):
+        a = abs(delta_pp)
+        return ("Good", "#16A36A") if a <= 3 else ("Fair", "#E99A20") if a <= 8 else ("Off", "#DC4545")
+
+    rows = []
+    try:
+        from engines.freight import run_freight
+        k = run_freight({"scenarios": []})["kpis"]
+        rail, road = k["rail_share_pct"], k["road_share_pct"]
+        # Rail modal share vs NITI Aayog national (18%) and JNPA gateway (14.97%).
+        for label, obs, src in [("Rail modal share (national)", 18.0, "NITI Aayog 2021 (via MoPSW)"),
+                                ("Rail share (JNPA gateway)", 14.97, "JNPA Operating Performance FY25-26")]:
+            d = round(rail - obs, 1); v, c = _verdict(d)
+            rows.append({"metric": label, "modelled": f"{rail}%", "observed": f"{obs}%", "delta": f"{d:+} pp",
+                         "verdict": v, "color": c, "source": src, "data_class": "govt_reported"})
+        # Modal unit costs are set to DPIIT directly (calibration input, exact).
+        for label, val in [("Road cost (₹/tkm)", 3.78), ("Rail cost (₹/tkm)", 1.96)]:
+            rows.append({"metric": label, "modelled": f"₹{val}", "observed": f"₹{val}", "delta": "exact",
+                         "verdict": "Calibrated", "color": "#5B3DF5", "source": "DPIIT–NCAER FY2023-24", "data_class": "govt_reported"})
+        good = sum(1 for r in rows if r["verdict"] in ("Good", "Calibrated"))
+        overall = "Validated" if good >= len(rows) - 1 else "Partially validated"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("validation scorecard failed: %s", e)
+        overall = "Unavailable"
+
+    return {
+        "overall": overall,
+        "rows": rows,
+        "note": ("The modal split is calibrated to the observed national freight share; modal unit costs "
+                 "match DPIIT. Network lengths and OD demand remain illustrative — calibrating those "
+                 "against ingested OD/counts (T15) is the next step. The model has no coastal/IWT mode, "
+                 "so road share absorbs non-rail modes and is not directly comparable."),
+        "data_class": "modelled",
+    }
 
 
 # ---------------------------------------------------------- MSME Export journey

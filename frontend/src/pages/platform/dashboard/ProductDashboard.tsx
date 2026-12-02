@@ -9,6 +9,7 @@ import {
 import { IndiaMap, type RiskPoint } from './IndiaMap';
 import { DataClassBadge } from '../../../components/platform/DataClassBadge';
 import { ObservedBaseline } from '../../../components/platform/ObservedBaseline';
+import { ValidationScorecard } from '../../../components/platform/ValidationScorecard';
 import { TopBarActions } from '../../../components/platform/TopBarActions';
 import { LayoutToggle, usePersistedState, type Orientation } from '../../../components/platform/LayoutToggle';
 import { AppTopBar, AppSidebar } from '../../../components/platform/AppShell';
@@ -71,9 +72,33 @@ export type DashboardConfig = {
   dataClass?: string;
   runId?: string;
   runAt?: string;
+  reviewStatus?: string;
   risks?: RiskPoint[];
   leftPanel: React.ReactNode;
   bottomCharts: React.ReactNode;
+};
+
+// Human-in-the-loop review (T21): approve/reject a persisted run before it informs a decision.
+const ReviewControls: React.FC<{ runId: string; initial?: string }> = ({ runId, initial }) => {
+  const [status, setStatus] = useState(initial || 'draft');
+  const [busy, setBusy] = useState(false);
+  const act = async (action: 'approve' | 'reject') => {
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_BASE}/api/v2/runs/${runId}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (r.ok) { const d = await r.json(); setStatus(d.review?.status || action + 'd'); }
+    } catch { /* ignore */ } finally { setBusy(false); }
+  };
+  if (status === 'approved' || status === 'rejected') {
+    const ok = status === 'approved';
+    return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5" style={ok ? { background: '#DCFCE7', color: '#16A36A' } : { background: '#FEE2E2', color: '#DC4545' }}>{ok ? <Check className="w-3.5 h-3.5" /> : null}{ok ? 'Approved' : 'Rejected'}</span>;
+  }
+  return (
+    <span className="flex items-center gap-1.5">
+      <button disabled={busy} onClick={() => act('approve')} className="px-2.5 h-7 rounded-lg text-[11px] font-bold disabled:opacity-50" style={{ background: '#DCFCE7', color: '#16A36A' }}>Approve</button>
+      <button disabled={busy} onClick={() => act('reject')} className="px-2.5 h-7 rounded-lg text-[11px] font-bold disabled:opacity-50" style={{ background: '#FEE2E2', color: '#DC4545' }}>Reject</button>
+    </span>
+  );
 };
 
 const Pill: React.FC<{ children: React.ReactNode; active?: boolean; onClick?: () => void }> = ({ children, active, onClick }) => (
@@ -305,6 +330,7 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
                       {cfg.runAt ? ` · ${new Date(cfg.runAt).toLocaleString()}` : ''}
                     </span>
                   )}
+                  {cfg.runId && <ReviewControls runId={cfg.runId} initial={cfg.reviewStatus} />}
                   <DataClassBadge dataClass={cfg.dataClass} />
                 </div>
               </div>
@@ -312,7 +338,10 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
             </div>
             {cfg.bottomCharts}
           </div>
-          <div className="px-5 pb-6"><ObservedBaseline product={cfg.mapVariant} defaultOpen={false} /></div>
+          <div className="px-5 pb-6 space-y-4">
+            {cfg.mapVariant === 'freight' && <ValidationScorecard />}
+            <ObservedBaseline product={cfg.mapVariant} defaultOpen={false} />
+          </div>
         </div>
         <AgentPanel cfg={cfg} panelOpen={agentOpen} setPanelOpen={setAgentOpen} />
       </div>

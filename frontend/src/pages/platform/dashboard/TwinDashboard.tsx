@@ -155,6 +155,7 @@ export const TwinDashboard: React.FC = () => {
     dataClass: d ? (d.data_class || 'heuristic_estimate') : 'illustrative',
     runId: d?.run_id,
     runAt: d?.created_at,
+    reviewStatus: d?.review?.status,
     cotText: d?.reasoning || 'Running the evacuation simulation for JNPA → Dadri over the 72-hour window…',
     leftPanel: <LeftPanel live={d?.live} />,
     bottomCharts: <Bottom d={d} loading={loading} />,

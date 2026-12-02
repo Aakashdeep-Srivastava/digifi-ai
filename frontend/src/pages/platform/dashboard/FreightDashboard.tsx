@@ -148,6 +148,7 @@ export const FreightDashboard: React.FC = () => {
     dataClass: d ? (d.data_class || 'heuristic_estimate') : 'illustrative',
     runId: d?.run_id,
     runAt: d?.created_at,
+    reviewStatus: d?.review?.status,
     risks: d?.risk_points || [],
     cotText: d?.reasoning || 'Running the freight model — demand, mode choice and network assignment over the Delhi–Mumbai export corridor…',
     bottomCharts: <Bottom d={d} loading={loading} />,

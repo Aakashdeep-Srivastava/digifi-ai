@@ -8,7 +8,7 @@ No real proprietary figures are reproduced here.
 """
 from __future__ import annotations
 
-ENGINE_VERSION = "freight-0.1.0"
+ENGINE_VERSION = "freight-0.2.0"  # 0.2: modal split calibrated to NITI national share
 
 # Six fixed corridor zones (India Western Dedicated Freight Corridor).
 ZONES = ["JNPA", "DADRI", "JAIPUR", "AHMEDABAD", "VADODARA", "NAGPUR"]
@@ -67,7 +67,11 @@ COST_PER_TKM_RAIL = 1.4   # assumption (illustrative) — calibrate in T13/T14 (
 ROAD_SPEED_KMPH = 40.0    # assumption (illustrative) — calibrate in T13/T14
 RAIL_SPEED_KMPH = 55.0    # assumption (illustrative) — calibrate in T13/T14
 VOT_INR_PER_TONNE_HR = 3.0      # assumption (illustrative) — calibrate in T13/T14 (value of time)
-RAIL_HANDLING_PENALTY_INR = 350.0  # assumption (illustrative) — calibrate in T13/T14 (terminal/transfer penalty, INR/tonne)
+# CALIBRATED (T14): the terminal/transfer + rake-availability + first/last-mile penalty is
+# set so the baseline modal split lands near India's observed national freight share
+# (NITI Aayog 2021 via MoPSW: road ~71% / rail ~18%). It stands in for rail's real-world
+# disadvantages (rake availability, transfers, reliability) that a pure cost/time model misses.
+RAIL_HANDLING_PENALTY_INR = 1450.0  # calibrated to NITI national modal share (road~71/rail~18)
 LOGIT_THETA = 0.0025      # assumption (illustrative) — calibrate in T13/T14 (sensitivity on GC in INR/tonne)
 
 # --- Emissions -------------------------------------------------------------
