@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Database } from 'lucide-react';
-import { PlatformNav } from '../../components/platform/PlatformNav';
+import { AppShell } from '../../components/platform/AppShell';
 import { DataClassBadge } from '../../components/platform/DataClassBadge';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -31,8 +31,7 @@ export const DataRegistry: React.FC = () => {
   const sum = data?.summary;
 
   return (
-    <div className="min-h-screen" style={{ background: '#F8FAFC' }}>
-      <PlatformNav />
+    <AppShell title="Data Registry">
       <main className="max-w-[1300px] mx-auto px-6 py-10">
         <div className="flex items-start gap-4 mb-2">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB,#06B6D4)' }}><Database className="w-6 h-6" /></div>
@@ -88,7 +87,7 @@ export const DataRegistry: React.FC = () => {
           No source is scraped behind a login.
         </p>
       </main>
-    </div>
+    </AppShell>
   );
 };
 

@@ -5,7 +5,7 @@ import {
   TriangleAlert, BarChart3, Leaf, Play, Loader2, ArrowRight, CheckCircle2, AlertCircle,
   XCircle, Route, Package, SlidersHorizontal, Gauge, ChevronDown, PanelRightClose, PanelRightOpen, Check,
 } from 'lucide-react';
-import { PlatformNav } from '../../components/platform/PlatformNav';
+import { AppShell } from '../../components/platform/AppShell';
 import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
 import { LayoutToggle, usePersistedState, type Orientation } from '../../components/platform/LayoutToggle';
 
@@ -236,8 +236,7 @@ export const FreightStudio: React.FC = () => {
   const canRun = validation?.ok && !running;
 
   return (
-    <div className="min-h-screen" style={{ background: '#F8FAFC' }}>
-      <PlatformNav />
+    <AppShell title="Freight Studio">
       <main className="max-w-[1180px] mx-auto px-6 py-8">
         {/* Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white px-9 py-8 mb-6">
@@ -433,7 +432,7 @@ export const FreightStudio: React.FC = () => {
 
         {result && <FreightResults result={result} orientation={resOrient} setOrientation={setResOrient} />}
       </main>
-    </div>
+    </AppShell>
   );
 };
 

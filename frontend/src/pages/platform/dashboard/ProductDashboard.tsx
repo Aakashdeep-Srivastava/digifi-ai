@@ -11,6 +11,7 @@ import { DataClassBadge } from '../../../components/platform/DataClassBadge';
 import { ObservedBaseline } from '../../../components/platform/ObservedBaseline';
 import { TopBarActions } from '../../../components/platform/TopBarActions';
 import { LayoutToggle, usePersistedState, type Orientation } from '../../../components/platform/LayoutToggle';
+import { AppTopBar, AppSidebar } from '../../../components/platform/AppShell';
 
 const RAIL = [
   { I: Home, label: 'Overview', path: '/platform' },
@@ -94,8 +95,9 @@ const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="flex items-center gap-2 px-3.5 h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-sm font-semibold hover:border-[#C7D2FE] transition-colors">
-        {label} <ChevronDown className={`w-4 h-4 text-[#94A3B8] transition-transform ${open ? 'rotate-180' : ''}`} />
+        className="flex items-center gap-1.5 px-3 h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-[12.5px] font-semibold hover:border-[#C7D2FE] whitespace-nowrap">
+        <span className="truncate max-w-[150px]">{label}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-[#94A3B8] transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="menu-enter absolute left-0 top-full mt-2 min-w-[240px] rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl z-[60]">
@@ -111,15 +113,9 @@ const Dropdown: React.FC<{ label: string; items: MenuItem[] }> = ({ label, items
   );
 };
 
-type TopBarProps = {
-  cfg: DashboardConfig;
-  orientation: Orientation;
-  setOrientation: (o: Orientation) => void;
-  railOpen: boolean;
-  setRailOpen: (v: boolean) => void;
-};
-
-const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railOpen, setRailOpen }) => {
+// Dashboard page sub-toolbar — the dashboard-specific controls live here, under the
+// shared app top bar, so the global nav stays slim and consistent across the app.
+const DashToolbar: React.FC<{ cfg: DashboardConfig; orientation: Orientation; setOrientation: (o: Orientation) => void }> = ({ cfg, orientation, setOrientation }) => {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'2D' | '3D'>('2D');
   const base = cfg.product === 'Twin' ? '/twin' : '/freight';
@@ -135,42 +131,19 @@ const TopBar: React.FC<TopBarProps> = ({ cfg, orientation, setOrientation, railO
     { label: 'New scenario', onClick: () => navigate(studio) },
   ];
   return (
-    <header className="flex items-center justify-between gap-4 px-5 h-16 bg-white/85 backdrop-blur-xl border-b border-[#EEF0F6] sticky top-0 z-50">
-      <div className="flex items-center gap-3 min-w-0">
-        <button onClick={() => setRailOpen(!railOpen)} aria-label="Toggle sidebar" aria-pressed={railOpen}
-          className="hidden md:flex w-9 h-9 rounded-xl items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
-          <PanelLeft className="w-5 h-5" strokeWidth={1.8} />
-        </button>
-        <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Go back" title="Back"
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors shrink-0">
-          <ArrowLeft className="w-5 h-5" strokeWidth={1.9} />
-        </button>
-        <button onClick={() => navigate('/')} title="Home" className="flex items-center gap-2.5 shrink-0">
-          <img src="/digifi_icon.png" alt="digiFi" className="w-8 h-8 object-contain" />
-          <span className="text-[1.1rem] font-extrabold tracking-tight text-[#172033]">digiFi AI</span>
-        </button>
-        <div className="flex items-center gap-1 pl-2">
-          <span className="px-3.5 py-1.5 rounded-full text-sm font-bold text-white" style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB)' }}>{cfg.product}</span>
-          <span className="text-[#64748B] text-sm font-semibold px-1 hidden md:inline">{cfg.subtitle}</span>
-        </div>
-        <div className="hidden lg:block"><Dropdown label={cfg.contextLabel} items={contextItems} /></div>
+    <div className="sticky top-0 z-30 flex items-center gap-2 px-5 h-12 bg-white/85 backdrop-blur-xl border-b border-[#EEF0F6] overflow-x-auto shrink-0">
+      <span className="px-3 py-1 rounded-full text-[12.5px] font-bold text-white shrink-0" style={{ background: 'linear-gradient(110deg,#642DF5,#315CEB)' }}>{cfg.product}</span>
+      <span className="text-[#64748B] text-[12.5px] font-semibold pr-1 hidden lg:inline shrink-0">{cfg.subtitle}</span>
+      <Dropdown label={cfg.contextLabel} items={contextItems} />
+      <Dropdown label={cfg.scenarioLabel} items={scenarioItems} />
+      <button onClick={() => navigate(studio)} className="px-3.5 h-9 rounded-xl text-[12.5px] font-semibold hover:brightness-95 shrink-0" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F5F9] shrink-0">
+        <Pill active={mode === '2D'} onClick={() => setMode('2D')}><span className="inline-flex items-center gap-1.5"><Square className="w-3.5 h-3.5" /> 2D</span></Pill>
+        <Pill active={mode === '3D'} onClick={() => setMode('3D')}><span className="inline-flex items-center gap-1.5"><Box className="w-3.5 h-3.5" /> 3D</span></Pill>
       </div>
-
-      <div className="hidden xl:flex items-center gap-3">
-        <Dropdown label={cfg.scenarioLabel} items={scenarioItems} />
-        <button onClick={() => navigate(studio)} className="px-4 h-9 rounded-xl text-sm font-semibold hover:brightness-95 transition-all" style={{ color: '#4325C7', background: '#EDE9FE' }}>Compare</button>
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F5F9]">
-          <Pill active={mode === '2D'} onClick={() => setMode('2D')}><span className="inline-flex items-center gap-1.5"><Square className="w-3.5 h-3.5" /> 2D</span></Pill>
-          <Pill active={mode === '3D'} onClick={() => setMode('3D')}><span className="inline-flex items-center gap-1.5"><Box className="w-3.5 h-3.5" /> 3D</span></Pill>
-        </div>
-        <LayoutToggle value={orientation} onChange={setOrientation} />
-      </div>
-
-      <div className="flex items-center gap-4">
-        <HealthChip />
-        <TopBarActions />
-      </div>
-    </header>
+      <LayoutToggle value={orientation} onChange={setOrientation} />
+      <div className="ml-auto shrink-0"><HealthChip /></div>
+    </div>
   );
 };
 
@@ -291,8 +264,8 @@ export const KpiTile: React.FC<{ k: KPI }> = ({ k }) => (
 );
 
 export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) => {
+  const [sidebarOpen, setSidebarOpen] = usePersistedState<boolean>('digifi:app:sidebar', true);
   const [orientation, setOrientation] = usePersistedState<Orientation>('digifi:dash:orient', 'horizontal');
-  const [railOpen, setRailOpen] = usePersistedState<boolean>('digifi:dash:rail', false);
   const [agentOpen, setAgentOpen] = usePersistedState<boolean>('digifi:dash:agents', true);
   const vertical = orientation === 'vertical';
   const root = useRef<HTMLDivElement>(null);
@@ -311,10 +284,11 @@ export const ProductDashboard: React.FC<{ cfg: DashboardConfig }> = ({ cfg }) =>
 
   return (
     <div ref={root} className="h-screen flex flex-col" style={{ background: '#F8FAFC' }}>
-      <TopBar cfg={cfg} orientation={orientation} setOrientation={setOrientation} railOpen={railOpen} setRailOpen={setRailOpen} />
+      <AppTopBar open={sidebarOpen} setOpen={setSidebarOpen} title={cfg.product} />
       <div className="flex flex-1 min-h-0">
-        <IconRail open={railOpen} />
+        <AppSidebar open={sidebarOpen} />
         <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
+          <DashToolbar cfg={cfg} orientation={orientation} setOrientation={setOrientation} />
           <div className={`gap-5 p-5 ${vertical ? 'flex flex-col' : 'flex min-h-[560px]'}`}>
             <div className={vertical ? 'w-full' : 'w-[340px] shrink-0'}>{cfg.leftPanel}</div>
             <div className={`min-w-0 ${vertical ? 'w-full h-[460px]' : 'flex-1'}`}><IndiaMap variant={cfg.mapVariant} corridorLabel={cfg.corridorLabel} /></div>

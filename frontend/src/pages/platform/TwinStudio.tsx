@@ -5,9 +5,8 @@ import {
   Users, FileText, Anchor, MapPin, Calendar, Package, Boxes, Route as RouteIcon,
   CalendarClock, Play, Loader2, ChevronRight, PanelLeft, Check,
 } from 'lucide-react';
-import { PlatformNav } from '../../components/platform/PlatformNav';
+import { AppShell } from '../../components/platform/AppShell';
 import { ObservedBaseline } from '../../components/platform/ObservedBaseline';
-import { usePersistedState } from '../../components/platform/LayoutToggle';
 
 const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -75,8 +74,6 @@ const Select: React.FC<{ icon: React.ReactNode; value: string; onChange: (v: str
 );
 
 export const TwinStudio: React.FC = () => {
-  const [navOpen, setNavOpen] = usePersistedState<boolean>('digifi:twin:nav', true);
-  const [section, setSection] = useState('scenario');
   const [port, setPort] = useState(PORTS[0]);
   const [dest, setDest] = useState(DESTS[0]);
   const [win, setWin] = useState(WINDOWS[2]);
@@ -107,43 +104,11 @@ export const TwinStudio: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: '#F8FAFC' }}>
-      <PlatformNav />
-      <div className="flex">
-        {/* Sidebar (collapsible) */}
-        <aside className={`hidden lg:block shrink-0 border-r border-[#EEF0F6] bg-white/80 backdrop-blur-xl min-h-[calc(100vh-64px)] py-4 sticky top-16 self-start transition-all duration-200 ${navOpen ? 'w-64 px-3' : 'w-16 px-2'}`}>
-          <button onClick={() => setNavOpen(!navOpen)} aria-label="Toggle sidebar" aria-pressed={navOpen}
-            className={`h-9 rounded-xl flex items-center text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#5B3DF5] transition-colors mb-2 ${navOpen ? 'w-full px-3 gap-2' : 'w-full justify-center'}`}>
-            <PanelLeft className="w-5 h-5 shrink-0" strokeWidth={1.8} />
-            {navOpen && <span className="text-xs font-semibold">Collapse</span>}
-          </button>
-          {SIDEBAR.map((s) => {
-            const on = section === s.id;
-            return (
-              <button key={s.id} onClick={() => setSection(s.id)} title={s.label} aria-current={on ? 'page' : undefined}
-                className={`relative w-full flex items-center rounded-xl text-[0.95rem] font-medium mb-0.5 ${navOpen ? 'gap-3 px-3.5 py-2.5' : 'justify-center py-2.5'} ${on ? '' : 'hover:bg-[#F3F1FB]'}`}
-                style={on ? { background: '#EDE9FE', color: '#4325C7', fontWeight: 600 } : { color: '#64748B' }}>
-                {on && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full" style={{ background: BRAND }} />}
-                <s.icon className="w-[18px] h-[18px] shrink-0" strokeWidth={on ? 2.1 : 1.8} /> {navOpen && s.label}
-              </button>
-            );
-          })}
-        </aside>
-
-        {/* Main */}
+    <AppShell title="Twin Studio">
         <main className="flex-1 min-w-0 px-6 md:px-10 py-8">
-          <div className="flex items-center gap-2 text-sm font-semibold mb-2">
-            <span style={{ color: '#5B3DF5' }}>DigiTwin</span><span className="text-[#CBD5E1]">/</span><span className="text-[#64748B]">{SIDEBAR.find(s => s.id === section)?.label}</span>
-          </div>
-
           <div className="mb-5"><ObservedBaseline product="twin" defaultOpen={false} /></div>
 
-          {section !== 'scenario' ? (
-            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-12 text-center mt-4">
-              <h2 className="text-2xl font-bold text-[#172033] mb-2">{SIDEBAR.find(s => s.id === section)?.label}</h2>
-              <p className="text-[#64748B]">This operational module is part of the DigiTwin build. Start from <button onClick={() => setSection('scenario')} className="font-semibold" style={{ color: '#5B3DF5' }}>Scenario Studio</button> to run an evacuation simulation.</p>
-            </div>
-          ) : (
+          {(
             <>
               <div className="relative overflow-hidden rounded-3xl mb-6">
                 <div className="flex items-start justify-between gap-6 flex-wrap">
@@ -232,8 +197,7 @@ export const TwinStudio: React.FC = () => {
             </>
           )}
         </main>
-      </div>
-    </div>
+    </AppShell>
   );
 };
 

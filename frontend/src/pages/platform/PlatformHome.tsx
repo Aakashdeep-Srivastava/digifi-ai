@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ship, TrainFront, ArrowRight, Boxes, Database, Users } from 'lucide-react';
-import { PlatformNav } from '../../components/platform/PlatformNav';
+import { AppShell } from '../../components/platform/AppShell';
 
 const BRAND = 'linear-gradient(110deg, #642DF5 0%, #315CEB 58%, #06B6D4 100%)';
 
@@ -23,8 +23,7 @@ const ProductCard: React.FC<{ title: string; tag: string; desc: string; points: 
 export const PlatformHome: React.FC = () => {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen" style={{ background: '#F8FAFC' }}>
-      <PlatformNav />
+    <AppShell title="Overview">
       <main className="max-w-[1300px] mx-auto px-6 py-10">
         <div className="mb-10">
           <span className="inline-block px-3.5 py-1.5 rounded-full text-[13px] font-semibold mb-4" style={{ background: '#EDE9FE', color: '#4325C7' }}>Xphora AI · India Freight Intelligence</span>
@@ -62,13 +61,12 @@ export const PlatformHome: React.FC = () => {
           </div>
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 };
 
 const ModulePlaceholder: React.FC<{ title: string; desc: string; icon: React.ReactNode }> = ({ title, desc, icon }) => (
-  <div className="min-h-screen" style={{ background: '#F8FAFC' }}>
-    <PlatformNav />
+  <AppShell title={title}>
     <main className="max-w-[1100px] mx-auto px-6 py-16">
       <div className="rounded-3xl border border-[#E2E8F0] bg-white p-12 text-center">
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 text-white" style={{ background: BRAND }}>{icon}</div>
@@ -76,7 +74,7 @@ const ModulePlaceholder: React.FC<{ title: string; desc: string; icon: React.Rea
         <p className="text-[#64748B] max-w-xl mx-auto">{desc}</p>
       </div>
     </main>
-  </div>
+  </AppShell>
 );
 
 export const DataPage: React.FC = () => (
